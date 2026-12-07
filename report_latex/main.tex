@@ -1,0 +1,989 @@
+% ==============================================================================
+% Khung Báo cáo LaTeX: Composition over Inheritance
+% Biên dịch bằng: dvilualatex --output-format=pdf + biber (hoặc chạy ./build.sh)
+% ==============================================================================
+\documentclass[10pt,a4paper]{article}
+
+% --- Font & Ngôn ngữ (hỗ trợ đầy đủ Tiếng Việt UTF-8 qua LuaTeX) ---
+\usepackage{fontspec}
+\setmainfont{Noto Serif}
+\setsansfont{Noto Serif}
+\setmonofont{Noto Sans Mono}[Scale=0.86]
+
+% --- Tên nhãn Tiếng Việt cho Mục lục, Bảng, Hình, Tài liệu tham khảo ---
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh sách hình vẽ}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+
+% --- Bố cục trang & Typography tối giản ---
+\usepackage[a4paper, margin=20mm, footskip=9mm]{geometry}
+\usepackage{setspace}
+\setstretch{1.35}
+\setlength{\parskip}{0.26em}
+\setlength{\parindent}{0pt}
+\emergencystretch=1.5em
+\setlength{\intextsep}{6pt}
+\setlength{\textfloatsep}{6pt}
+
+% --- Bảng màu đen trắng thuần ---
+\usepackage[table]{xcolor}
+
+% --- Tiêu đề mục & Footer đơn giản ---
+\usepackage{titlesec}
+\titleformat{\section}
+  {\Large\bfseries\color{black}}
+  {\thesection}{0.75em}{}
+\titleformat{\subsection}
+  {\large\bfseries\color{black}\raggedright}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{black}\raggedright}
+  {\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\small\color{black}Trang \thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Bảng, Hình, Danh sách, Toán ---
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\captionsetup[table]{position=above, skip=6pt, font=small, labelfont=bf}
+\captionsetup[figure]{position=below, skip=6pt, font=small, labelfont=bf}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=1.4em, itemsep=0.16em, topsep=2pt}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{graphicx}
+
+% --- Sơ đồ vector UML với TikZ (Đen trắng) ---
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+\tikzset{
+  umlclass/.style={draw=black, fill=white, align=center, font=\scriptsize, inner sep=4pt},
+  umlinherit/.style={-{Triangle[open, length=2.6mm, width=2.2mm]}, thick, color=black},
+  umlcompose/.style={{Diamond[length=2.8mm, width=2mm]}-{Stealth[length=2.2mm, width=1.8mm]}, thick, color=black},
+  umlimpl/.style={dashed, -{Triangle[open, length=2.6mm, width=2.2mm]}, thick, color=black}
+}
+
+% --- Hiển thị Source Code (C++) & Console Output (Đen trắng) ---
+\usepackage{listings}
+\lstdefinestyle{cppstyle}{
+  language=C++,
+  basicstyle=\ttfamily\scriptsize\linespread{1.04}\selectfont\color{black},
+  backgroundcolor=\color{white},
+  frame=single,
+  rulecolor=\color{black},
+  numbers=left,
+  numberstyle=\tiny\color{black},
+  numbersep=7pt,
+  tabsize=4,
+  breaklines=true,
+  showstringspaces=false,
+  keywordstyle=\bfseries\color{black},
+  commentstyle=\color{black!75},
+  stringstyle=\color{black},
+  xleftmargin=12pt,
+  xrightmargin=4pt,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+\lstdefinestyle{consolestyle}{
+  language={},
+  basicstyle=\ttfamily\scriptsize\linespread{1.04}\selectfont\color{black},
+  backgroundcolor=\color{white},
+  frame=single,
+  rulecolor=\color{black},
+  numbers=none,
+  breaklines=true,
+  showstringspaces=false,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+\lstset{style=cppstyle}
+
+% --- Trích dẫn tài liệu tham khảo (biblatex + biber) ---
+\usepackage{csquotes}
+\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{7000}
+\setcounter{biburlnumpenalty}{7000}
+\addbibresource{references.bib}
+
+% --- Hyperref (liên kết đen thuần, đặt cuối preamble) ---
+\usepackage[colorlinks=true, linkcolor=black, citecolor=black, urlcolor=black]{hyperref}
+
+% --- Macro tạo hộp ghi chú hướng dẫn điền bài (viền đen nền trắng) ---
+\newcommand{\huongdan}[1]{%
+  \par\medskip
+  \noindent\begin{tikzpicture}
+    \node[draw=black, fill=white,
+          inner sep=8pt, text width=\dimexpr\textwidth-18pt\relax, align=left]
+      {\small\color{black}\textbf{Gợi ý nội dung cần viết:} #1};
+  \end{tikzpicture}
+  \par\medskip
+}
+
+\newcommand{\subitemhead}[1]{%
+  \par\vspace{0.35em}\noindent\textbf{#1}\par\nopagebreak
+}
+
+% ==============================================================================
+\begin{document}
+\color{black}
+
+% --- TRANG BÌA ---
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+  \vspace*{1.0cm}
+
+  {\Large\bfseries BÀI TẬP THẢO LUẬN CÁ NHÂN}\\[1.0cm]
+
+  \includegraphics[width=4.8cm]{logo_hcmus_fit.png}\\[0.6cm]
+  {\normalsize Trường Đại học Khoa học Tự nhiên -- ĐHQG TP.HCM}\\[0.15cm]
+  {\normalsize Khoa Công nghệ Thông tin (fit@hcmus)}\\[1.6cm]
+
+  {\LARGE\bfseries Composition over Inheritance}\\[0.4cm]
+  {\large Phân tích Lý thuyết, Ví dụ Thực tế, Lỗi Thiết kế và Đánh đổi Kiến trúc trong OOP}\\[2.2cm]
+
+  \begin{tabular}{@{}rl@{}}
+    \textbf{Môn học:}             & Phương pháp Lập trình Hướng đối tượng \\[0.35em]
+    \textbf{Họ và tên:}           & Hà Bảo Long \\[0.35em]
+    \textbf{MSSV:}                & 25120092 \\[0.35em]
+    \textbf{Lớp:}                 & 25CTT2 \\[0.35em]
+    \textbf{Giảng viên giảng dạy:} & Trần Duy Thảo \\[0.35em]
+    \textbf{Ngôn ngữ cài đặt:}    & C++ \\[0.35em]
+    \textbf{Mã nguồn (GitHub):}   & {\small\url{https://github.com/beater001/Composition-over-inheritance}} \\[0.35em]
+    \textbf{Ngày nộp:}            & \today \\
+  \end{tabular}
+
+  \vfill
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+% --- MỤC LỤC ---
+\pagenumbering{roman}
+\setcounter{tocdepth}{2}
+{\setstretch{1.05}\setlength{\parskip}{0pt}\small\tableofcontents}
+\newpage
+\pagenumbering{arabic}
+
+% ==============================================================================
+\section{Fundamental Concepts (Khái niệm Cơ bản)}
+% ==============================================================================
+
+\subsection{Inheritance (Kế thừa)}
+
+\subsubsection{Khái niệm}
+\textbf{Kế thừa (inheritance)} là cơ chế OOP cho phép tạo lớp mới (\textit{derived class / subclass}) từ lớp có sẵn (\textit{base class / superclass}). Lớp con thừa hưởng thuộc tính, phương thức của lớp cha và có thể mở rộng thêm thành phần riêng hoặc ghi đè (\textit{override}) phương thức lớp cha để chuyên biệt hóa hành vi.
+
+\subsubsection{Các vấn đề mà kế thừa có thể giải quyết}
+\begin{itemize}
+  \item \textbf{Tái sử dụng mã nguồn (DRY):} Gom các thuộc tính và hành vi chung vào \textit{base class} để các \textit{subclass} dùng lại, tránh trùng lặp code.
+  \item \textbf{Hệ phân cấp lớp và Đa hình (Polymorphism):} Các lớp con cùng kế thừa một \textit{abstract class} dùng chung giao diện và trở thành \textit{subtype}. Nhờ \textit{dynamic binding}, phía gọi có thể thao tác đồng nhất qua lớp cha mà không phụ thuộc \textit{concrete subclass} \cite{gamma1994}.
+  \item \textbf{Thiết kế Framework:} Các \textit{application framework} định nghĩa bộ khung kiến trúc bằng \textit{abstract class} để lập trình viên tùy biến từng ứng dụng qua các lớp con \cite{gamma1994}.
+  \item \textbf{Phát triển theo mô-đun và Tái sử dụng kiểm thử:} Tách từng phần mở rộng thành các lớp nhỏ dễ hiểu \cite{gedenryd2002}; đồng thời trong kiểm thử, các lớp test con có thể kế thừa bộ test chung hoặc tạo \textit{mock object} từ lớp gốc \cite{kim2024}.
+\end{itemize}
+
+\subsubsection{Những lợi ích và bất lợi khi sử dụng kế thừa}
+
+\subitemhead{a) Lợi ích}
+\begin{itemize}
+  \item \textbf{Đơn giản và được hỗ trợ trực tiếp:} Cố định tĩnh lúc biên dịch (\textit{compile-time}) với cú pháp tích hợp sẵn trong mọi ngôn ngữ OOP \cite{gamma1994}.
+  \item \textbf{Mở rộng nhanh qua ghi đè và \textit{down-calls}:} Tạo cài đặt mới nhanh chóng; việc \textit{override} ở lớp con tự động tùy biến luôn các phương thức lớp cha có gọi ngược xuống nó (\textit{late-bound self-reference}) \cite{gamma1994}.
+  \item \textbf{Giảm phụ thuộc qua Interface và hiểu theo từng tầng:} Khi dùng chung \textit{abstract class}, \textit{client} chỉ phụ thuộc giao diện \cite{gamma1994} và dễ tiếp cận từng lớp logic nhỏ \cite{gedenryd2002}.
+\end{itemize}
+
+\subitemhead{b) Bất lợi}
+\begin{itemize}
+  \item \textbf{Ràng buộc tĩnh lúc biên dịch:} Không thể thay đổi hay hoán đổi cài đặt đã kế thừa tại \textit{run-time} \cite{gamma1994}.
+  \item \textbf{Phá vỡ đóng gói và Fragile Base Class:} Lớp con truy cập được cấu trúc nội bộ lớp cha (``\textit{inheritance breaks encapsulation}'' / \textit{de-encapsulation}), tạo \textit{tight coupling} khiến thay đổi nhỏ ở lớp cha dễ làm hỏng lớp con và không thể tách lẻ tính năng khỏi cả cây phân cấp \cite{gamma1994,gedenryd2002}.
+  \item \textbf{Hạn chế tái sử dụng \& Class Explosion:} Nếu một phần cài đặt lớp cha không phù hợp buộc phải viết lại; khi kết hợp nhiều đặc tính chéo nhau, số lượng \textit{subclass} tăng theo cấp số nhân \cite{gamma1994}.
+  \item \textbf{Chi phí bảo trì \& Hạn chế mô hình kế thừa:} Cây kế thừa sâu đòi hỏi hiểu rõ mã nguồn lớp cha trước khi \textit{override} \cite{gamma1994}. Đơn kế thừa gây lặp code giữa các nhánh, còn đa kế thừa dễ xung đột trạng thái (\textit{diamond problem}); ngay cả \textit{Mixin} vẫn bị ràng buộc thứ tự tuyến tính \cite{scharli2003}.
+  \item \textbf{Dư thừa kiểm thử:} Kế thừa lớp test (như \texttt{@Test} trong JUnit) làm chạy lặp lại test giống nhau --- thực nghiệm trên 15 dự án Java ghi nhận tình trạng này chiếm tới 13\% số test thực thi và 14\% tổng thời gian chạy \cite{kim2024}.
+\end{itemize}
+
+\subsubsection{Mối quan hệ IS-A}
+\subitemhead{a) Khái niệm và Điều kiện Behavioral Subtyping (LSP)}
+Quan hệ \textbf{IS-A} (``là một'') biểu diễn sự chuyên biệt hóa và quan hệ \textit{subtyping}, đối lập với \textbf{HAS-A} (``có một'') của composition (ví dụ: cho \texttt{Window} kế thừa \texttt{Rectangle} là IS-A, còn \texttt{Window} giữ một biến \texttt{Rectangle} rồi \textit{delegate} là HAS-A) \cite{gamma1994}. Tuy nhiên, tạo lớp con (\textit{subclassing}) không tự động tạo nên \textit{subtype} hợp lệ: theo \textbf{Nguyên lý thay thế Liskov (LSP)}, lớp con phải thay thế được lớp cha ở mọi nơi bằng cách giữ \textit{precondition} không chặt hơn, \textit{postcondition} không yếu hơn, đồng thời bảo toàn các bất biến (\textit{invariant}) và \textit{history property} \cite{liskov1994,martin2000}.
+
+\subitemhead{b) Sai lệch IS-A trong thiết kế: Nghịch lý Circle / Ellipse}
+Về mặt toán học, \texttt{Circle} là một \texttt{Ellipse} có hai tiêu điểm trùng nhau; nhưng nếu cho \texttt{Circle} kế thừa \texttt{Ellipse}, thiết kế gặp hai lỗi lớn \cite{martin2000}: (1) \textit{Dư thừa dữ liệu} vì \texttt{Circle} phải gánh các biến hai tiêu điểm và trục lớn của \texttt{Ellipse}; (2) \textit{Vi phạm LSP} vì khi \texttt{Ellipse} cung cấp \texttt{SetFoci} chỉnh hai tiêu điểm độc lập, \texttt{Circle} không thể giữ bất biến hình tròn nếu tuân thủ hợp đồng đó. Tương tự, một \textit{mutable array} không thể là \textit{subtype} của \textit{immutable sequence} vì thao tác ghi phần tử phá vỡ tính bất biến \cite{liskov1994}.
+
+\subsection{Composition (Hợp thành)}
+
+\subsubsection{Khái niệm}
+\textbf{Object composition} là cơ chế lắp ghép các đối tượng thành phần độc lập (\textit{part}) để xây dựng thực thể phức tạp (\textit{whole}). Thay vì kế thừa cài đặt, đối tượng tổng thể nắm giữ tham chiếu (\textit{reference}) tới các đối tượng thành phần và ủy quyền (\textit{delegate}) xử lý qua giao diện công khai \cite{gamma1994}.
+
+\subsubsection{Mối quan hệ HAS-A}
+Quan hệ \textbf{HAS-A} (bộ phận -- tổng thể, cấu trúc $1 \rightarrow N$) cho phép một \texttt{Window} sở hữu \texttt{Rectangle}, hoặc \texttt{Rectangle} chứa hai \texttt{Point} \cite{gamma1994}. Theo Gang of Four, HAS-A gồm hai mức độ \cite{gamma1994}: \textbf{Aggregation} (đối tượng tổng thể sở hữu và quản lý vòng đời thành phần) và \textbf{Acquaintance} (chỉ giữ tham chiếu động/tạm thời để cộng tác mà không sở hữu vòng đời, tạo \textit{loose coupling}).
+
+\subsubsection{Sự khác biệt cốt lõi và Cách Composition hỗ trợ tái sử dụng mã nguồn}
+Khác với kế thừa vốn gắn kết tĩnh lúc biên dịch theo quan hệ IS-A và dễ phá vỡ đóng gói, composition kết nối động lúc chạy theo quan hệ HAS-A (chi tiết đối chiếu ở Bảng~\ref{tab:comp-vs-inh}) \cite{gamma1994,gedenryd2002}. Composition tái sử dụng mã nguồn qua ba cơ chế chính:
+\begin{itemize}
+  \item \textbf{Black-box Reuse:} Thành phần được đóng gói như ``hộp đen'' sau giao diện chuẩn, không lộ cấu trúc nội bộ nên tránh lỗi sửa đổi dây chuyền \cite{gamma1994,cook2009}.
+  \item \textbf{Delegation:} Đối tượng nhận chuyển tiếp yêu cầu sang \textit{delegate} xử lý thay (có thể truyền kèm \texttt{this}/\texttt{self} nếu cần ngữ cảnh), giúp tái sử dụng hành vi dùng chung mà không cần kế thừa \cite{gamma1994}.
+  \item \textbf{Lắp ghép linh hoạt (\textit{Loose Coupling}):} Kết hợp các thành phần nhỏ độc lập (như trong Strategy, Composite, Decorator) và hoán đổi tại \textit{run-time}, giúp tái sử dụng từng thành phần trong nhiều ngữ cảnh khác nhau \cite{gamma1994}.
+\end{itemize}
+
+\subsection{Composition vs. Inheritance (So sánh theo 6 tiêu chí)}
+Bảng~\ref{tab:comp-vs-inh} đối chiếu hai cách tiếp cận trên sáu tiêu chí kỹ thuật cốt lõi.
+
+\begin{table}[H]
+  \centering
+  \caption{So sánh tổng quan giữa Composition và Inheritance theo 6 tiêu chí kỹ thuật.}
+  \label{tab:comp-vs-inh}
+  \footnotesize\setstretch{1.18}
+  \setlength{\tabcolsep}{7pt}
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{2.85cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \rowcolor{gray!12}
+    \textbf{Tiêu chí so sánh} & \textbf{Kết hợp đối tượng (Composition)} & \textbf{Kế thừa lớp (Inheritance)} \\
+    \hline
+    Code Reuse\newline(Tái sử dụng mã nguồn) &
+    \textbf{Black-box reuse:} Chỉ tái sử dụng hành vi thông qua interface công khai của đối tượng thành phần mà không làm lộ cấu trúc dữ liệu bên trong, giúp tránh rủi ro sửa đổi dây chuyền \cite{gamma1994,cook2009}. &
+    \textbf{White-box reuse:} Subclass kế thừa trực tiếp thuộc tính và phương thức của lớp cha theo kiểu ``tất cả hoặc không có gì'', dễ gây dư thừa dữ liệu hoặc kéo theo cả cây phân cấp không cần thiết \cite{gamma1994}. \\
+    \hline
+    Coupling\newline(Mức độ phụ thuộc) &
+    \textbf{Loose coupling:} Các đối tượng độc lập với nhau và chỉ giao tiếp qua interface chuẩn, giúp giảm thiểu đáng kể sự phụ thuộc vào \textit{implementation} \cite{gamma1994}. &
+    \textbf{Tight coupling:} Phá vỡ tính đóng gói (\textit{de-encapsulation}) do làm lộ \textit{implementation} bên trong lớp cha, dẫn đến Fragile Base Class Problem \cite{gamma1994,gedenryd2002}. \\
+    \hline
+    Flexibility\newline(Tính linh hoạt) &
+    \textbf{Run-time binding:} Cho phép hoán đổi, thay thế hoặc kết hợp lại các đối tượng thành phần ngay trong lúc chương trình đang chạy thông qua việc thay đổi reference \cite{gamma1994}. &
+    \textbf{Compile-time binding:} Cấu trúc kế thừa bị cố định ngay từ khi biên dịch, không thể thay đổi lớp cha hay hành vi kế thừa tại \textit{run-time} \cite{gamma1994}. \\
+    \hline
+    Extensibility\newline(Khả năng mở rộng) &
+    \textbf{Lắp ghép mô-đun tinh gọn:} Dễ dàng bổ sung hoặc kết hợp nhiều tính năng mới bằng cách lắp ráp các thành phần nhỏ độc lập (như trong Decorator hay Strategy) mà không làm phình to hệ thống lớp \cite{gamma1994}. &
+    \textbf{Mở rộng theo chiều sâu dễ bùng nổ lớp:} Việc kết hợp nhiều tính năng chéo nhau buộc phải tạo ra hàng loạt lớp con trung gian, gây ra hiện tượng Class Explosion \cite{gamma1994}. \\
+    \hline
+    Maintainability\newline(Khả năng bảo trì) &
+    \textbf{Cấu trúc phân cấp gọn nhẹ, dễ khoanh vùng:} Mỗi lớp chỉ tập trung vào một nhiệm vụ duy nhất; khi sửa đổi chi tiết bên trong một thành phần sẽ không làm ảnh hưởng đến các đối tượng chứa nếu interface không đổi \cite{gamma1994,cook2009}. &
+    \textbf{Chi phí bảo trì cao khi cây phân cấp sâu:} Người lập trình phải đọc hiểu toàn bộ mã nguồn lớp cha mới có thể \textit{override} an toàn, và một thay đổi nhỏ ở lớp gốc có thể làm hỏng hàng loạt lớp con bên dưới \cite{gamma1994}. \\
+    \hline
+    Testing\newline(Kiểm thử) &
+    \textbf{Dễ cô lập và giả lập (mocking):} Có thể dễ dàng truyền các mock/stub thông qua interface để kiểm thử độc lập từng thành phần riêng lẻ mà không cần khởi tạo cả hệ thống. &
+    \textbf{Phụ thuộc ngữ cảnh và dễ dư thừa test:} Phải khởi tạo kèm toàn bộ chuỗi lớp cha khi kiểm thử; ngoài ra, việc kế thừa các phương thức \texttt{@Test} còn gây ra tình trạng chạy lặp lại các test case giống hệt nhau một cách dư thừa \cite{kim2024}. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Composition over Inheritance (Ưu tiên Kết hợp hơn Kế thừa)}
+
+\subsubsection{Ý nghĩa và lý do khuyến nghị}
+Nguyên lý \textbf{``Favor object composition over class inheritance''} của Gang of Four khuyên lập trình viên ưu tiên lắp ghép các đối tượng thành phần qua giao diện công khai thay vì dựng cây kế thừa sâu để tái sử dụng mã nguồn \cite{gamma1994}. Cách tiếp cận này được khuyến nghị vì: (1) giữ từng lớp đóng gói gọn gàng theo đơn trách nhiệm, tránh cây lớp phình to; (2) cho phép ghép nối thành phần thành hành vi mới ngay tại \textit{run-time} khi nghiệp vụ thay đổi; và (3) thúc đẩy nguyên tắc \textit{Program to an interface, not an implementation} nhằm giảm phụ thuộc giữa các mô-đun \cite{gamma1994,martin2000}.
+
+\subsubsection{Các vấn đề ngăn chặn được và vai trò còn lại của Kế thừa}
+Nguyên lý này giúp ngăn chặn bốn vấn đề kinh điển: \textit{Broken Encapsulation \& Fragile Base Class} \cite{gamma1994,gedenryd2002}, \textit{Class Explosion} \cite{gamma1994}, \textit{Run-time Inflexibility} \cite{gamma1994}, và \textit{vi phạm LSP} do ép quan hệ HAS-A thành IS-A \cite{liskov1994,martin2000}.
+
+Tuy nhiên, nguyên lý mang nghĩa ``\textit{ưu tiên}'' chứ \textbf{không loại bỏ hoàn toàn kế thừa}. Trong thiết kế thực tế, hai cơ chế bổ trợ lẫn nhau \cite{gamma1994}:
+\begin{itemize}
+  \item \textbf{Interface Inheritance / Subtyping:} Định nghĩa các họ giao diện chuẩn làm nền tảng cho đa hình và giúp composition lắp ráp linh hoạt (Strategy, Decorator, Composite) \cite{gamma1994}.
+  \item \textbf{Implementation Inheritance:} Vẫn hiệu quả khi tồn tại quan hệ IS-A chuẩn LSP \cite{liskov1994,martin2000}, cây kế thừa nông và ổn định, hoặc khi thiết kế \textit{framework} và mẫu \textit{Template Method} \cite{gamma1994}.
+\end{itemize}
+
+% ==============================================================================
+\section{Practical Examples (Ví dụ Thực tế)}
+% ==============================================================================
+
+% ------------------------------------------------------------------------------
+\subsection{Ví dụ 1: Hệ thống xử lý thanh toán (Thương mại điện tử / Tài chính)}
+% ------------------------------------------------------------------------------
+
+\subsubsection{Mô tả bài toán nghiệp vụ (Business Scenario)}
+Một nền tảng thương mại điện tử cần xây dựng mô-đun thanh toán hỗ trợ nhiều hình thức giao dịch khác nhau bao gồm: Thẻ tín dụng (\textit{Credit Card}), Thẻ ghi nợ (\textit{Debit Card}), Thanh toán qua mã QR (\textit{QR Payment}) và Tiền mặt khi nhận hàng (\textit{Cash on Delivery -- COD}). Trong quá trình vận hành thực tế, nghiệp vụ hệ thống liên tục phát sinh các yêu cầu mở rộng như bổ sung phương thức thanh toán mới (ví điện tử, trả góp), tính phí giao dịch (\textit{transaction fee}), kiểm tra hạn mức/số dư hoặc tự động chuyển sang phương thức dự phòng (\textit{fallback payment}) ngay tại thời điểm chạy (\textit{run-time}) khi phương thức chính vượt hạn mức hoặc cổng thanh toán gặp sự cố.
+
+\subsubsection{Thiết kế dựa trên Kế thừa (Inheritance-based Design)}
+Ở cách tiếp cận này, ta định nghĩa một lớp cơ sở trừu tượng (\textit{abstract base class}) tên là \texttt{Payment} chứa các thuộc tính chung (mã đơn hàng, số tiền) và phương thức xử lý mặc định, sau đó tạo các lớp con (\textit{subclass}) kế thừa trực tiếp từ lớp này:
+\begin{itemize}
+  \item \texttt{Payment} (Lớp cơ sở -- Base Class)
+  \begin{itemize}
+    \item \texttt{CreditCardPayment} (Kế thừa \texttt{Payment})
+    \item \texttt{DebitCardPayment} (Kế thừa \texttt{Payment})
+    \item \texttt{QRPayment} (Kế thừa \texttt{Payment})
+    \item \texttt{CashPayment} (Kế thừa \texttt{Payment})
+  \end{itemize}
+\end{itemize}
+
+\subsubsection{Hạn chế và vấn đề tiềm ẩn (Limitations \& Potential Problems)}
+\begin{itemize}
+  \item \textbf{Bùng nổ số lượng lớp (Class Explosion):} Nếu hệ thống cần kết hợp thêm các biến thể nghiệp vụ (ví dụ: thanh toán kèm kiểm tra hạn mức, trả góp, phí chuyển đổi ngoại tệ hoặc dự phòng sang COD khi lỗi cổng), cây phân cấp sẽ nhanh chóng phình to với hàng loạt lớp con tổ hợp như \texttt{InstallmentCreditCardWithFallbackCODPayment}, gây khó khăn cho việc bảo trì và mở rộng \cite{gamma1994}.
+  \item \textbf{Cứng nhắc tại thời điểm chạy (Lack of Run-time Flexibility):} Do quan hệ kế thừa bị cố định tĩnh lúc biên dịch (\textit{compile-time}) \cite{gamma1994}, một đối tượng đơn hàng đã khởi tạo với kiểu \texttt{CreditCardPayment} không thể tự động chuyển đổi sang \texttt{DebitCardPayment} hoặc \texttt{CashPayment} ngay tại \textit{run-time} khi thẻ vượt hạn mức mà không phải hủy đối tượng cũ và tạo lại đối tượng mới.
+  \item \textbf{Dư thừa trạng thái và phá vỡ đóng gói (State Bloat \& Broken Encapsulation):} Các thuộc tính như \texttt{cardNumber} hay \texttt{creditLimit} chỉ có ý nghĩa với thanh toán thẻ nhưng dễ bị đẩy lên lớp cha, khiến \texttt{CashPayment} hoặc \texttt{QRPayment} phải mang theo dữ liệu không cần thiết và phụ thuộc vào cấu trúc nội bộ của lớp cha \cite{gamma1994,gedenryd2002}.
+\end{itemize}
+
+\begin{lstlisting}[caption={Đoạn mã C++ minh họa trực tiếp lỗi State Bloat và Static Binding của thiết kế Kế thừa.}]
+// Minh hoa van de State Bloat & Static Binding khi dung Ke thua
+class Payment {
+protected:
+    std::string orderId;
+    double totalAmount;
+    std::string cardNumber; // Bi day len lop cha -> du thua voi CashPayment
+public:
+    Payment(std::string id, double amt, std::string card = "")
+        : orderId(std::move(id)), totalAmount(amt), cardNumber(std::move(card)) {}
+    virtual ~Payment() = default;
+    virtual bool pay() const = 0;
+    std::string getOrderId() const { return orderId; }
+    double getTotalAmount() const { return totalAmount; }
+};
+
+class CreditCardPayment : public Payment {
+    double creditLimit;
+public:
+    CreditCardPayment(std::string id, double amt, std::string card, double limit)
+        : Payment(std::move(id), amt, std::move(card)), creditLimit(limit) {}
+    bool pay() const override { return totalAmount * 1.02 <= creditLimit; }
+};
+
+class CashPayment : public Payment {
+public:
+    CashPayment(std::string id, double amt) : Payment(std::move(id), amt) {}
+    bool pay() const override { return totalAmount <= 10000000.0; } // Mang cardNumber rong
+};
+
+// Khi chay: muon doi phuong thuc phai huy doi tuong cu va chep lai trang thai don hang:
+// std::unique_ptr<Payment> order = std::make_unique<CreditCardPayment>(...);
+// if (!order->pay()) {
+//     order = std::make_unique<CashPayment>(order->getOrderId(), order->getTotalAmount());
+// }
+\end{lstlisting}
+
+\subsubsection{Thiết kế thay thế dựa trên Kết hợp đối tượng (Composition-based Design)}
+Áp dụng mẫu \textbf{Strategy} \cite{gamma1994}, ta tách quản lý giao dịch (\texttt{OrderCheckout}) khỏi thuật toán thanh toán qua giao diện \texttt{PaymentStrategy}:
+\begin{itemize}
+  \item \textbf{Giao diện \texttt{PaymentStrategy}:} Khai báo \texttt{pay(double amount)} trả về \texttt{bool} (phục vụ tự động \textit{fallback} khi giao dịch lỗi) và \texttt{getMethodName()}.
+  \item \textbf{Các chiến lược độc lập:} \texttt{Credit\-Card\-Strategy}, \texttt{Debit\-Card\-Strategy}, \texttt{QR\-Payment\-Strategy} và \texttt{Cash\-Strategy} đóng gói kín dữ liệu riêng (\texttt{card\-Number}, \texttt{credit\-Limit}, \texttt{account\-Balance}, \texttt{bank\-App}, \texttt{max\-Cod\-Limit}) cùng quy tắc kiểm tra và tính phí.
+  \item \textbf{Lớp điều phối (\texttt{OrderCheckout}):} Sở hữu chiến lược chính (\texttt{payment\-Strategy}) và dự phòng (\texttt{fallback\-Strategy}) qua \texttt{std::unique\_ptr<\-Payment\-Strategy>} (thay cho tham chiếu \texttt{\&} không gán lại được lúc chạy). Khi thanh toán, lớp ủy quyền cho \texttt{payment\-Strategy} \cite{gamma1994}, tự chuyển sang \texttt{fallback\-Strategy} nếu thất bại, và cho phép đổi động qua \texttt{set\-Payment\-Strategy()} / \texttt{set\-Fallback\-Strategy()} (kèm kiểm tra \texttt{nullptr}).
+\end{itemize}
+
+Hình~\ref{fig:part2-payment-uml} đối chiếu sơ đồ lớp giữa thiết kế Kế thừa và Composition.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.78, transform shape]
+    % --- (a) Inheritance-based Design ---
+    \node[font=\bfseries\small] at (0, 1.35) {(a) Thiết kế Kế thừa (Inheritance-based Design)};
+    \node[umlclass, minimum width=4.4cm] (paybase) at (0, 0)
+      {\textit{<<abstract>>}\\\textbf{Payment}\\\# orderId, totalAmount\\+ pay() : bool};
+
+    \node[umlclass, minimum width=3.3cm] (cc1) at (-5.7, -2.35)
+      {\textbf{CreditCardPayment}\\- cardNumber, limit\\+ pay() : bool};
+    \node[umlclass, minimum width=3.3cm] (dc1) at (-1.9, -2.35)
+      {\textbf{DebitCardPayment}\\- cardNumber, balance\\+ pay() : bool};
+    \node[umlclass, minimum width=3.3cm] (qr1) at (1.9, -2.35)
+      {\textbf{QRPayment}\\- bankApp, online\\+ pay() : bool};
+    \node[umlclass, minimum width=3.3cm] (ca1) at (5.7, -2.35)
+      {\textbf{CashPayment}\\- maxCodLimit\\+ pay() : bool};
+
+    \coordinate (bus1) at (0, -1.25);
+    \draw[thick] (cc1.north) |- (bus1) (dc1.north) |- (bus1)
+                 (qr1.north) |- (bus1) (ca1.north) |- (bus1);
+    \draw[umlinherit] (bus1) -- (paybase.south);
+
+    % --- (b) Composition-based Design ---
+    \node[font=\bfseries\small] at (0, -3.75) {(b) Thiết kế Kết hợp (Composition -- Strategy \& Fallback)};
+    \node[umlclass, minimum width=4.6cm] (checkout) at (-4.3, -5.65)
+      {\textbf{OrderCheckout}\\- orderId, totalAmount\\- paymentStrategy, fallbackStrategy\\+ setPaymentStrategy()\\+ processOrderPayment() : bool};
+
+    \node[umlclass, minimum width=3.8cm] (pstrat) at (2.8, -5.65)
+      {\textit{<<interface>>}\\\textbf{PaymentStrategy}\\+ pay(amount) : bool\\+ getMethodName() : string};
+
+    \draw[umlcompose] (checkout.east) -- node[above=2pt, font=\scriptsize] {HAS-A (2x)} (pstrat.west);
+
+    \node[umlclass, minimum width=3.3cm] (ccs) at (-5.7, -8.45)
+      {\textbf{CreditCardStrategy}\\- cardNumber, limit\\+ pay(amount) : bool};
+    \node[umlclass, minimum width=3.3cm] (dcs) at (-1.9, -8.45)
+      {\textbf{DebitCardStrategy}\\- cardNumber, balance\\+ pay(amount) : bool};
+    \node[umlclass, minimum width=3.3cm] (qrs) at (1.9, -8.45)
+      {\textbf{QRPaymentStrategy}\\- bankApp, online\\+ pay(amount) : bool};
+    \node[umlclass, minimum width=3.3cm] (cas) at (5.7, -8.45)
+      {\textbf{CashStrategy}\\- maxCodLimit\\+ pay(amount) : bool};
+
+    \coordinate (bus2) at (2.8, -7.25);
+    \draw[dashed, thick] (ccs.north) |- (bus2) (dcs.north) |- (bus2)
+                         (qrs.north) |- (bus2) (cas.north) |- (bus2);
+    \draw[umlimpl] (bus2) -- (pstrat.south);
+  \end{tikzpicture}
+  \caption{Đối chiếu thiết kế Kế thừa (a) và Kết hợp Strategy (b) cho hệ thống xử lý thanh toán.}
+  \label{fig:part2-payment-uml}
+\end{figure}
+
+Các đoạn mã dưới đây trích các thành phần cốt lõi từ \href{https://github.com/beater001/Composition-over-inheritance/blob/main/src/part2_payment.cpp}{\texttt{src/part2\_payment.cpp}} (\texttt{PaymentStrategy}, lớp đại diện \texttt{CreditCardStrategy} và lớp điều phối \texttt{OrderCheckout}; toàn bộ 4 chiến lược, hàm \texttt{main()} và hướng dẫn chạy được lưu trên GitHub tại \url{https://github.com/beater001/Composition-over-inheritance}).
+
+\lstinputlisting[firstline=13, lastline=51, firstnumber=13, caption={Giao diện \texttt{PaymentStrategy} và lớp đại diện \texttt{CreditCardStrategy} (\texttt{src/part2\_payment.cpp}).}]{../src/part2_payment.cpp}
+
+\lstinputlisting[firstline=137, lastline=199, firstnumber=137, caption={Lớp điều phối \texttt{OrderCheckout} sử dụng \texttt{unique\_ptr} và hỗ trợ \textit{fallback} (\texttt{part2\_payment.cpp}).}]{../src/part2_payment.cpp}
+
+\begin{lstlisting}[style=consolestyle, caption={Kết quả thực thi thực tế khi biên dịch bằng \texttt{g++ -std=c++17 -Wall -Wextra -pedantic}.}]
+=========================================
+Student Name : Ha Bao Long
+Student ID   : 25120092
+=========================================
+
+Dang xu ly don hang #ORD-2026-01 (500000.00 VND)...
+[Credit Card - 4111-XXXX-XXXX-1234] Thanh toan thanh cong: 510000.00 VND (da bao gom phi 10000.00 VND).
+
+Dang xu ly don hang #ORD-2026-02 (5000000.00 VND)...
+[Credit Card - 4111-XXXX-XXXX-1234] That bai: Tong tien 5100000.00 VND vuot han muc 3000000.00 VND.
+-> Tu dong chuyen sang phuong thuc du phong: Debit Card
+[Debit Card - 9704-XXXX-XXXX-5678] Tru tien truc tiep thanh cong: 5000000.00 VND (Mien phi giao dich).
+
+-> Cap nhat phuong thuc du phong sang: Cash (COD)
+Dang xu ly don hang #ORD-2026-03 (750000.00 VND)...
+[QR Payment - Vietcombank Digibank] That bai: Cong thanh toan QR dang bao tri / mat ket noi.
+-> Tu dong chuyen sang phuong thuc du phong: Cash (COD)
+[Cash on Delivery] Xac nhan thu tien mat khi giao hang: 750000.00 VND.
+
+-> Doi phuong thuc thanh toan chinh sang: QR Payment
+Dang xu ly don hang #ORD-2026-04 (1200000.00 VND)...
+[QR Payment - MoMo E-Wallet] Quet ma thanh toan thanh cong: 1200000.00 VND (Mien phi giao dich).
+\end{lstlisting}
+
+\subsubsection{So sánh hai thiết kế và đánh giá tính phù hợp}
+Thiết kế kế thừa gộp chặt trạng thái đơn hàng với thuật toán thanh toán, khiến mỗi phương thức thanh toán trở thành một kiểu đơn hàng cứng nhắc. Trong khi đó, thiết kế composition tách bạch quy trình quản lý đơn hàng (\texttt{OrderCheckout}) khỏi thuật toán thanh toán (\texttt{PaymentStrategy}) thông qua tái sử dụng hộp đen (\textit{black-box reuse}) và lập trình hướng theo giao diện (\textit{program to an interface, not an implementation}) \cite{gamma1994,martin2000}. Vì vậy, composition phù hợp hơn hẳn trong kịch bản này: nghiệp vụ thanh toán thay đổi liên tục tại \textit{run-time} (kiểm tra hạn mức, tự động fallback, đổi phương thức ngay trên cùng giỏ hàng) và việc bổ sung cổng thanh toán mới (tuân theo Nguyên lý Đóng/Mở -- OCP \cite{martin2000}) không làm ảnh hưởng đến logic cốt lõi của \texttt{OrderCheckout}.
+
+\subitemhead{Đánh đổi (Trade-offs) và phạm vi vẫn dùng Kế thừa cục bộ:}
+Đổi lại, thiết kế Strategy làm tăng số lượng lớp/đối tượng cần khởi tạo, phát sinh chi phí cấp phát động (\texttt{std::unique\_ptr}) và lời gọi ảo (\textit{virtual dispatch}) \cite{gamma1994}. Nếu một ứng dụng nhỏ chỉ có 1--2 hình thức thanh toán cố định và không bao giờ đổi tại \textit{run-time}, cây kế thừa nông sẽ gọn hơn. Ngay cả trong thiết kế composition này, nếu \texttt{CreditCardStrategy} và \texttt{DebitCardStrategy} dùng chung logic che số thẻ (\textit{card masking}) hoặc ghi nhật ký kiểm toán, ta vẫn có thể dùng \textbf{kế thừa cục bộ} (ví dụ lớp cơ sở \texttt{CardStrategyBase} theo mẫu \textit{Template Method} \cite{gamma1994}) để tránh lặp code giữa hai lớp cùng họ.
+
+% ------------------------------------------------------------------------------
+\subsection{Ví dụ 2: Hệ thống hành vi nhân vật (Phát triển trò chơi -- Game Development)}
+% ------------------------------------------------------------------------------
+
+\subsubsection{Mô tả bài toán nghiệp vụ (Business Scenario)}
+Một trò chơi nhập vai hành động (\textit{Action RPG}) cần thiết kế hệ thống nhân vật với 3 nhóm hành vi độc lập: Di chuyển (\textit{Movement} --- đi bộ, bay, dịch chuyển tức thời), Tấn công (\textit{Attack} --- đánh cận chiến bằng kiếm, bắn cung tầm xa, niệm phép thuật) và Phòng thủ (\textit{Defense} --- đỡ bằng khiên, tạo giáp phép, né tránh). Trong quá trình chơi, nhân vật có thể nhặt trang bị mới, học kỹ năng mới hoặc trúng hiệu ứng phép thuật làm thay đổi hoàn toàn cách di chuyển hoặc tấn công ngay trong trận đấu.
+
+\subsubsection{Thiết kế dựa trên Kế thừa (Inheritance-based Design)}
+Ta xây dựng một lớp cha \texttt{Character} định nghĩa sẵn các phương thức \texttt{move()}, \texttt{attack()}, \texttt{defend()}, sau đó tạo các lớp con chuyên biệt cho từng tổ hợp hành vi của nhân vật:
+\begin{itemize}
+  \item \texttt{Character} (Lớp cơ sở)
+  \begin{itemize}
+    \item \texttt{Warrior} (Đi bộ, đánh kiếm, đỡ khiên)
+    \item \texttt{Archer} (Đi bộ, bắn cung, né tránh)
+    \item \texttt{Mage} (Dịch chuyển, niệm phép, giáp phép)
+    \item \texttt{FlyingMagicWarrior} (Bay, niệm phép / đánh kiếm, giáp phép)
+  \end{itemize}
+\end{itemize}
+
+\subsubsection{Hạn chế và vấn đề tiềm ẩn (Limitations \& Potential Problems)}
+\begin{itemize}
+  \item \textbf{Bùng nổ tổ hợp lớp (Combinatorial Class Explosion):} Với 3 kiểu di chuyển, 3 kiểu tấn công và 3 kiểu phòng thủ, nếu dùng kế thừa thuần túy để biểu diễn mọi tổ hợp kỹ năng, hệ thống sẽ phải tạo ra $3 \times 3 \times 3 = 27$ lớp con khác nhau (chưa tính các nhân vật dùng nhiều kỹ năng song song) \cite{gamma1994}.
+  \item \textbf{Lặp mã nguồn nghiêm trọng (Code Duplication):} Cả \texttt{Warrior} và \texttt{Archer} đều dùng chung cơ chế ``đi bộ'', nhưng trong mô hình đơn kế thừa lập trình viên buộc phải viết lặp lại logic đi bộ ở nhiều nhánh lớp con; ngược lại nếu dùng đa kế thừa cài đặt lại dễ gặp xung đột trạng thái như \textit{diamond problem}.
+  \item \textbf{Không thể biến đổi kỹ năng động (Static Behavior):} Khi nhân vật \texttt{Warrior} uống thuốc bay (\textit{Flying Potion}) hoặc nhặt được cung tên trong lúc chơi, đối tượng \texttt{Warrior} không thể tự thay đổi phương thức \texttt{move()} hay \texttt{attack()} đã bị cố định từ lúc biên dịch \cite{gamma1994}.
+\end{itemize}
+
+\subsubsection{Thiết kế thay thế dựa trên Kết hợp đối tượng (Composition-based Design)}
+Ta phân rã nhân vật thành một thực thể tổng thể (\texttt{GameCharacter}) được lắp ghép từ 3 giao diện hành vi độc lập (quan hệ HAS-A) theo mẫu \textbf{Strategy} \cite{gamma1994}:
+\begin{itemize}
+  \item \textbf{Các giao diện thành phần:} \texttt{MovementBehavior}, \texttt{AttackBehavior}, \texttt{DefenseBehavior}.
+  \item \textbf{Các lớp hành vi tinh gọn (9 lớp ứng với 3 nhóm):}
+  \begin{itemize}
+    \item Nhóm di chuyển: \texttt{WalkMovement}, \texttt{FlyMovement}, \texttt{TeleportMovement}.
+    \item Nhóm tấn công: \texttt{SwordAttack}, \texttt{BowAttack}, \texttt{MagicAttack}.
+    \item Nhóm phòng thủ: \texttt{ShieldDefense}, \texttt{MagicBarrierDefense}, \texttt{DodgeDefense}.
+  \end{itemize}
+  \item \textbf{Lớp \texttt{GameCharacter}:} Chứa 3 thuộc tính trỏ tới 3 giao diện trên, cung cấp các phương thức ủy quyền (\texttt{performMove()}, \texttt{performAttack()}, \texttt{performDefend()}) kèm các hàm cập nhật tại \textit{run-time} (\texttt{set\-Movement\-Behavior()}, \texttt{set\-Attack\-Behavior()}, \texttt{set\-Defense\-Behavior()}). Khi hành vi cần dữ liệu của nhân vật (như chỉ số HP, Mana, Stamina), \texttt{GameCharacter} truyền ngữ cảnh/tham chiếu của bản thân (\texttt{this} hoặc cấu trúc \texttt{CharacterStats}) vào phương thức ủy quyền theo đúng cơ chế \textit{delegation} \cite{gamma1994}.
+\end{itemize}
+
+Hình~\ref{fig:part2-game-uml} minh họa sự thu gọn cấu trúc lớp giữa thiết kế Kế thừa và Composition.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.78, transform shape]
+    % --- (a) Inheritance-based Design ---
+    \node[font=\bfseries\small] at (0, 1.55) {(a) Thiết kế Kế thừa (Bùng nổ $3^3 = 27$ lớp tổ hợp)};
+    \node[umlclass, minimum width=4.6cm] (chbase) at (0, 0)
+      {\textit{<<abstract>>}\\\textbf{Character}\\\# hp, mana\\+ move(), attack(), defend()};
+
+    \node[umlclass, minimum width=3.3cm] (war) at (-5.7, -2.4)
+      {\textbf{Warrior}\\+ move() [Walk]\\+ attack() [Sword]\\+ defend() [Shield]};
+    \node[umlclass, minimum width=3.3cm] (arc) at (-1.9, -2.4)
+      {\textbf{Archer}\\+ move() [Walk]\\+ attack() [Bow]\\+ defend() [Dodge]};
+    \node[umlclass, minimum width=3.3cm] (mag) at (1.9, -2.4)
+      {\textbf{Mage}\\+ move() [Teleport]\\+ attack() [Magic]\\+ defend() [Barrier]};
+    \node[umlclass, minimum width=3.3cm] (fmw) at (5.7, -2.4)
+      {\textbf{FlyingMagicWarrior}\\+ move() [Fly]\\+ attack() [Magic/Sword]\\+ ... (27 lớp)};
+
+    \coordinate (gbus) at (0, -1.25);
+    \draw[thick] (war.north) |- (gbus) (arc.north) |- (gbus)
+                 (mag.north) |- (gbus) (fmw.north) |- (gbus);
+    \draw[umlinherit] (gbus) -- (chbase.south);
+
+    % --- (b) Composition-based Design ---
+    \node[font=\bfseries\small] at (0, -3.9) {(b) Thiết kế Kết hợp (Composition -- 13 lớp tinh gọn)};
+    \node[umlclass, minimum width=6.2cm] (gchar) at (0, -5.45)
+      {\textbf{GameCharacter}\\- stats: CharacterStats\\- movement, attack, defense\\+ performMove(), performAttack(), performDefend()\\+ setMovementBehavior(), setAttackBehavior(), setDefenseBehavior()};
+
+    \node[umlclass, minimum width=4.0cm] (imov) at (-5.1, -8.25)
+      {\textit{<<interface>>}\\\textbf{MovementBehavior}\\+ move(stats)};
+    \node[umlclass, minimum width=4.0cm] (iatk) at (0, -8.25)
+      {\textit{<<interface>>}\\\textbf{AttackBehavior}\\+ attack(stats)};
+    \node[umlclass, minimum width=4.0cm] (idef) at (5.1, -8.25)
+      {\textit{<<interface>>}\\\textbf{DefenseBehavior}\\+ defend(stats)};
+
+    \draw[umlcompose] ([xshift=-14mm]gchar.south) -- ++(0,-0.65) -| (imov.north);
+    \draw[umlcompose] (gchar.south) -- (iatk.north);
+    \draw[umlcompose] ([xshift=14mm]gchar.south) -- ++(0,-0.65) -| (idef.north);
+
+    \node[umlclass, minimum width=4.0cm] (cmov) at (-5.1, -10.15)
+      {\textbf{WalkMovement}\\\textbf{FlyMovement}\\\textbf{TeleportMovement}};
+    \node[umlclass, minimum width=4.0cm] (catk) at (0, -10.15)
+      {\textbf{SwordAttack}\\\textbf{BowAttack}\\\textbf{MagicAttack}};
+    \node[umlclass, minimum width=4.0cm] (cdef) at (5.1, -10.15)
+      {\textbf{ShieldDefense}\\\textbf{MagicBarrierDefense}\\\textbf{DodgeDefense}};
+
+    \draw[umlimpl] (cmov.north) -- (imov.south);
+    \draw[umlimpl] (catk.north) -- (iatk.south);
+    \draw[umlimpl] (cdef.north) -- (idef.south);
+  \end{tikzpicture}
+  \caption{Đối chiếu thiết kế Kế thừa (a) và Kết hợp hành vi (b) cho hệ thống nhân vật game.}
+  \label{fig:part2-game-uml}
+\end{figure}
+
+\subsubsection{So sánh hai thiết kế và đánh giá tính phù hợp}
+Kế thừa ép các chiều biến thiên độc lập (di chuyển, tấn công, phòng thủ) vào chung một cây phân cấp duy nhất, gây ra sự phụ thuộc chặt (\textit{tight coupling}), lặp code và bùng nổ thành 27 lớp tổ hợp cho chỉ 3 lựa chọn mỗi chiều. Composition tách mỗi chiều hành vi thành các mô-đun rời rạc và lắp ghép chúng lại tại \textit{run-time} (tổng cộng chỉ cần 3 giao diện + 9 lớp hành vi + 1 lớp \texttt{GameCharacter}, tức 13 lớp gọn nhẹ và dễ tái sử dụng chéo). Do đó, composition là lựa chọn tối ưu vì bản chất nhân vật trong game là tập hợp các kỹ năng và trang bị có thể tháo lắp tự do ngay trong trận đấu \cite{gamma1994}.
+
+\subitemhead{Đánh đổi (Trade-offs) và phạm vi vẫn dùng Kế thừa cục bộ:}
+Việc tách nhỏ hành vi tạo ra nhiều đối tượng nhỏ (``\textit{lots of little objects}'' \cite{gamma1994}), kéo theo chi phí chuyển tiếp lời gọi qua con trỏ/vtable (\textit{message passing overhead} nếu không được trình biên dịch \textit{inline} \cite{gedenryd2002}) và yêu cầu truyền thêm dữ liệu ngữ cảnh (\texttt{CharacterStats}) qua giao diện hành vi \cite{gamma1994} --- điều cần cân nhắc trong các vòng lặp game có hàng nghìn thực thể mỗi khung hình. Tuy vậy, kế thừa vẫn giữ vai trò thiết yếu để định nghĩa các giao diện hành vi (\texttt{MovementBehavior}, \texttt{AttackBehavior}, \texttt{DefenseBehavior}) và có thể dùng cục bộ cho các biến thể cùng một nhánh kỹ năng (ví dụ \texttt{AreaMagicAttack} kế thừa \texttt{MagicAttack} để dùng chung logic tiêu hao Mana).
+
+% ------------------------------------------------------------------------------
+\subsection{Ví dụ 3: Hệ thống điều phối và tính cước giao hàng thông minh (Logistics / Chuỗi cung ứng -- Kịch bản tự thiết kế)}
+% ------------------------------------------------------------------------------
+
+\subsubsection{Mô tả bài toán nghiệp vụ (Business Scenario)}
+Một doanh nghiệp giao nhận vận tải (\textit{Logistics}) vận hành hệ thống điều phối đơn hàng đa phương thức. Mỗi chuyến giao hàng (\texttt{Shipment}) cần kết hợp linh hoạt 3 yếu tố nghiệp vụ thay đổi theo từng khu vực và thời điểm:
+\begin{enumerate}
+  \item \textbf{Phương tiện vận chuyển (Transport Mode):} Xe máy nội thành, xe tải lạnh, máy bay không người lái (Drone).
+  \item \textbf{Chiến lược tính cước (Pricing Policy):} Tính giá tiêu chuẩn theo quãng đường, phụ thu giờ cao điểm (\textit{surge pricing}), miễn phí vận chuyển cho đối tác chiến lược.
+  \item \textbf{Quy tắc kiểm tra hàng hóa (Compliance \& Validation Rule):} Kiểm tra hàng dễ vỡ, kiểm soát chuỗi cung ứng lạnh (\textit{cold-chain}), xác thực chữ ký điện tử.
+\end{enumerate}
+Ngoài ra, trong cùng một hành trình giao hàng liên tỉnh, một kiện hàng có thể chuyển từ xe tải lạnh sang xe máy giao chặng cuối (\textit{last-mile delivery}) tại kho trung chuyển, kèm theo sự thay đổi về chính sách tính phí và quy tắc xác thực nhưng vẫn giữ nguyên mã vận đơn và tổng cước tích lũy qua các chặng.
+
+\subsubsection{Thiết kế dựa trên Kế thừa (Inheritance-based Design)}
+Hệ thống tổ chức một cây phân cấp xuất phát từ lớp \texttt{Shipment}:
+\begin{itemize}
+  \item \texttt{Shipment} (Lớp cơ sở)
+  \begin{itemize}
+    \item \texttt{StandardMotorbikeShipment}
+    \item \texttt{SurgePricingMotorbikeFragileShipment}
+    \item \texttt{ColdChainRefrigeratedTruckShipment}
+    \item \texttt{PartnerFreeDroneElectronicSignShipment}
+  \end{itemize}
+\end{itemize}
+
+\subsubsection{Hạn chế và vấn đề tiềm ẩn (Limitations \& Potential Problems)}
+\begin{itemize}
+  \item \textbf{Bùng nổ tổ hợp lớp (Combinatorial Class Explosion):} Với 3 phương tiện $\times$ 3 chính sách giá $\times$ 3 quy tắc kiểm tra, thiết kế kế thừa phải duy trì ít nhất $3 \times 3 \times 3 = 27$ lớp con riêng biệt --- và hoàn toàn bế tắc trong mô hình đơn kế thừa nếu một kiện hàng vừa cần \textit{hàng dễ vỡ} vừa yêu cầu \textit{chữ ký điện tử} \cite{gamma1994}.
+  \item \textbf{Vấn đề lớp cơ sở mong manh (Fragile Base Class Problem):} Giả sử lớp cha \texttt{Shipment::\-calculate\-Total()} gọi nội bộ tới phương thức hook \texttt{getBase\-ShippingFee()}, và lớp con \texttt{Partner\-Free\-Drone\-Electronic\-Sign\-Shipment} ghi đè \texttt{getBase\-ShippingFee()} trả về \texttt{0} để miễn phí cho đối tác. Nếu sau này đội ngũ phát triển sửa \texttt{Shipment::\-calculate\-Total()} để cộng thêm phụ thu bảo hiểm \textit{sau} bước gọi hook (hoặc thay đổi thứ tự gọi \texttt{applyDiscount()}), lớp con miễn phí đối tác sẽ bị tính sai tiền dù mã nguồn của lớp con không hề thay đổi \cite{gamma1994,gedenryd2002}.
+  \item \textbf{Khó kiểm thử độc lập (Poor Testability):} Để viết unit test cho quy tắc kiểm tra nhiệt độ của \texttt{ColdChain\-Refrigerated\-Truck\-Shipment}, kỹ sư kiểm thử bắt buộc phải khởi tạo toàn bộ ngữ cảnh của lớp cha \texttt{Shipment} và cấu hình phương tiện xe tải đi kèm, làm tăng độ phức tạp và chi phí bảo trì bộ test.
+  \item \textbf{Không hỗ trợ chuyển đổi chặng vận chuyển (Inflexible Multi-leg Routing):} Khi kiện hàng chuyển tiếp từ xe tải sang xe máy ở kho trung chuyển, hệ thống không thể cập nhật trực tiếp thông tin phương tiện và quy tắc kiểm tra trên cùng một đối tượng \texttt{Shipment} hiện tại \cite{gamma1994}.
+\end{itemize}
+
+\subsubsection{Thiết kế thay thế dựa trên Kết hợp đối tượng (Composition-based Design)}
+Ta thiết kế lớp \texttt{Shipment} đóng vai trò thực thể điều phối trung tâm, nắm giữ 3 thành phần chức năng độc lập qua các giao diện chuẩn (quan hệ HAS-A):
+\begin{itemize}
+  \item \textbf{\texttt{TransportCarrier}:} Giao diện vận chuyển (\texttt{Motorbike\-Carrier}, \texttt{Refrigerated\-Truck\-Carrier}, \texttt{Drone\-Carrier}).
+  \item \textbf{\texttt{PricingCalculator}:} Giao diện tính cước (\texttt{Distance\-Pricing}, \texttt{Surge\-Pricing}, \texttt{Partner\-Discount\-Pricing}).
+  \item \textbf{\texttt{DeliveryValidator}:} Giao diện kiểm tra \& bàn giao (\texttt{Fragile\-Item\-Validator}, \texttt{Cold\-Chain\-Validator}, \texttt{E\-Signature\-Validator}).
+\end{itemize}
+Để hỗ trợ giao hàng đa chặng chính xác, \texttt{Shipment} cung cấp phương thức \texttt{transferTo\-NextLeg(\-newCarrier, newPricing, newValidator)} giúp hoán đổi thành phần tại trạm trung chuyển, đồng thời \textbf{chốt và cộng dồn cước của chặng vừa hoàn thành} vào \texttt{accumulatedCost} trước khi thay \texttt{PricingCalculator} mới (tránh làm mất dữ liệu chi phí của các chặng trước). Hình~\ref{fig:part2-logistics-uml} minh họa kiến trúc đối chiếu cho bài toán Logistics.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.78, transform shape]
+    % --- (a) Inheritance-based Design ---
+    \node[font=\bfseries\small] at (0, 1.8) {(a) Thiết kế Kế thừa (Đánh đồng vận đơn với phương tiện \& bảng giá)};
+    \node[umlclass, minimum width=4.6cm] (shbase) at (0, 0)
+      {\textit{<<abstract>>}\\\textbf{Shipment}\\\# trackingId, weightKg\\+ calculateTotal() : double\\\# getBaseShippingFee() : double};
+
+    \node[umlclass, minimum width=3.3cm] (sh1) at (-5.7, -2.55)
+      {\textbf{StandardMotorbike}\\\textbf{Shipment}};
+    \node[umlclass, minimum width=3.3cm] (sh2) at (-1.9, -2.55)
+      {\textbf{SurgeMotorbike}\\\textbf{FragileShipment}};
+    \node[umlclass, minimum width=3.3cm] (sh3) at (1.9, -2.55)
+      {\textbf{ColdChainTruck}\\\textbf{Shipment}};
+    \node[umlclass, minimum width=3.3cm] (sh4) at (5.7, -2.55)
+      {\textbf{PartnerFreeDrone}\\\textbf{ESignShipment}};
+
+    \coordinate (sbus) at (0, -1.45);
+    \draw[thick] (sh1.north) |- (sbus) (sh2.north) |- (sbus)
+                 (sh3.north) |- (sbus) (sh4.north) |- (sbus);
+    \draw[umlinherit] (sbus) -- (shbase.south);
+
+    % --- (b) Composition-based Design ---
+    \node[font=\bfseries\small] at (0, -3.9) {(b) Thiết kế Kết hợp (Composition -- Điều phối đa chặng)};
+    \node[umlclass, minimum width=6.4cm] (shcomp) at (0, -5.45)
+      {\textbf{Shipment}\\- trackingId, accumulatedCost\\- carrier, pricing, validator\\+ completeCurrentLeg(distanceKm)\\+ transferToNextLeg(c, p, v)};
+
+    \node[umlclass, minimum width=4.1cm] (icar) at (-5.1, -8.15)
+      {\textit{<<interface>>}\\\textbf{TransportCarrier}\\+ deliver(trackingId)};
+    \node[umlclass, minimum width=4.1cm] (ipri) at (0, -8.15)
+      {\textit{<<interface>>}\\\textbf{PricingCalculator}\\+ computeFee(kg, km) : double};
+    \node[umlclass, minimum width=4.1cm] (ival) at (5.1, -8.15)
+      {\textit{<<interface>>}\\\textbf{DeliveryValidator}\\+ validate() : bool};
+
+    \draw[umlcompose] ([xshift=-14mm]shcomp.south) -- ++(0,-0.65) -| (icar.north);
+    \draw[umlcompose] (shcomp.south) -- (ipri.north);
+    \draw[umlcompose] ([xshift=14mm]shcomp.south) -- ++(0,-0.65) -| (ival.north);
+
+    \node[umlclass, minimum width=4.1cm] (ccar) at (-5.1, -10.05)
+      {\textbf{MotorbikeCarrier}\\\textbf{RefrigeratedTruckCarrier}\\\textbf{DroneCarrier}};
+    \node[umlclass, minimum width=4.1cm] (cpri) at (0, -10.05)
+      {\textbf{DistancePricing}\\\textbf{SurgePricing}\\\textbf{PartnerDiscountPricing}};
+    \node[umlclass, minimum width=4.1cm] (cval) at (5.1, -10.05)
+      {\textbf{FragileItemValidator}\\\textbf{ColdChainValidator}\\\textbf{ESignatureValidator}};
+
+    \draw[umlimpl] (ccar.north) -- (icar.south);
+    \draw[umlimpl] (cpri.north) -- (ipri.south);
+    \draw[umlimpl] (cval.north) -- (ival.south);
+  \end{tikzpicture}
+  \caption{Đối chiếu thiết kế Kế thừa (a) và Kết hợp thành phần nghiệp vụ (b) trong hệ thống Logistics.}
+  \label{fig:part2-logistics-uml}
+\end{figure}
+
+\subsubsection{So sánh hai thiết kế và đánh giá tính phù hợp}
+Kế thừa đồng nhất vận đơn (\texttt{Shipment}) với phương tiện và bảng giá, tạo ra mối quan hệ \textbf{IS-A sai lệch} về mặt nghiệp vụ và dễ vi phạm Nguyên lý thay thế Liskov (LSP) \cite{liskov1994,martin2000}: một vận đơn không phải ``\textit{là một}'' chiếc xe tải, mà vận đơn ``\textit{sử dụng một}'' chiếc xe tải để vận chuyển. Composition phản ánh đúng bản chất thực tế thông qua quan hệ HAS-A, tạo ra sự liên kết lỏng lẻo (\textit{loose coupling}) \cite{gamma1994} và cho phép giả lập (\textit{mocking}) từng giao diện \texttt{TransportCarrier}, \texttt{PricingCalculator}, \texttt{DeliveryValidator} độc lập khi viết unit test. Vì vậy, composition vượt trội hơn hẳn đối với hệ thống Logistics hiện đại, nơi chính sách giá, quy định kiểm soát chất lượng hàng hóa và phương tiện chặng cuối luôn biến động độc lập với nhau \cite{martin2000}.
+
+\subitemhead{Đánh đổi (Trade-offs) và kiểm soát ràng buộc nghiệp vụ:}
+Khi tách \texttt{Shipment} thành 3 thành phần lắp ghép tự do, phía khởi tạo (\textit{client}) phải cấu hình nhiều phụ thuộc hơn và dễ phát sinh \textbf{tổ hợp bất hợp lệ giữa các thành phần} (ví dụ ghép \texttt{DroneCarrier} với \texttt{ColdChainValidator} vốn chỉ dành cho xe tải lạnh, hoặc quên chốt cước chặng cũ trước khi đổi \texttt{PricingCalculator}). Để khắc phục, hệ thống cần bổ sung bước kiểm tra bất biến (\textit{invariant validation}) trong \texttt{Shipment} hoặc bọc việc lắp ráp qua \textit{Factory/Builder} \cite{gamma1994}; còn với các quy trình nội bộ có trình tự cố định không thay đổi theo chặng, mẫu \textit{Template Method} (kế thừa) vẫn phù hợp để giữ khung xử lý chuẩn \cite{gamma1994}.
+
+% ------------------------------------------------------------------------------
+\subsection{Tổng hợp đối chiếu 3 ví dụ thực tế}
+% ------------------------------------------------------------------------------
+
+Bảng~\ref{tab:part2-summary} tổng hợp lại thiết kế, vấn đề của kế thừa và các đánh đổi khi chuyển sang composition trên cả ba lĩnh vực nghiên cứu.
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng hợp đối chiếu thiết kế Kế thừa và Kết hợp qua 3 ví dụ thực tế.}
+  \label{tab:part2-summary}
+  \footnotesize\setstretch{1.18}
+  \setlength{\tabcolsep}{6pt}
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+    \toprule
+    Ví dụ \& Lĩnh vực & Thiết kế Kế thừa \& Vấn đề nổi bật & Mô hình Composition \& Điểm mạnh chính & Đánh đổi (Trade-offs) của Composition \\
+    \midrule
+    1. Thanh toán TMĐT\newline(\textit{Payment}) &
+    Cây \texttt{Payment} phân nhánh tĩnh; gây \textit{State Bloat} (\texttt{cardNumber} thừa ở \texttt{CashPayment}) và không thể \textit{fallback} lúc chạy \cite{gamma1994,gedenryd2002}. &
+    \textbf{Strategy + Fallback:} \texttt{OrderCheckout} giữ \texttt{paymentStrategy} \& \texttt{fallbackStrategy}; đổi chiến lược và tự động dự phòng qua \texttt{bool pay()}. &
+    Tăng số lớp và cấp phát \texttt{unique\_ptr}; logic chung họ thẻ vẫn nên tách bằng \texttt{CardStrategyBase} hoặc helper \cite{gamma1994}. \\
+    \addlinespace[4pt]
+    2. Nhân vật Game\newline(\textit{Game Dev}) &
+    Cây \texttt{Character} ép 3 chiều hành vi thành $3^3 = 27$ lớp tổ hợp, lặp code đi bộ và không đổi kỹ năng trong trận \cite{gamma1994}. &
+    \textbf{Multi-Strategy:} \texttt{GameCharacter} ghép 3 giao diện (\texttt{Movement}, \texttt{Attack}, \texttt{Defense}) chỉ cần 13 lớp; đổi kỹ năng tức thời qua setter. &
+    Nhiều đối tượng nhỏ (``\textit{lots of little objects}''), phát sinh chi phí truyền \texttt{CharacterStats} và lời gọi ảo trong \textit{game loop} \cite{gamma1994,gedenryd2002}. \\
+    \addlinespace[4pt]
+    3. Điều phối Logistics\newline(\textit{Tự thiết kế}) &
+    Cây \texttt{Shipment} sai lệch IS-A (LSP), gãy hook ở \textit{Fragile Base Class}, khó mock test và không đổi được chặng vận chuyển \cite{gamma1994,gedenryd2002,liskov1994,martin2000}. &
+    \textbf{Component Composition:} \texttt{Shipment} ghép \texttt{TransportCarrier}, \texttt{PricingCalculator}, \texttt{DeliveryValidator}; tích lũy cước qua \texttt{transferToNextLeg()}. &
+    Phức tạp hơn lúc lắp ráp; cần kiểm soát tính tương thích chéo giữa phương tiện -- quy tắc kiểm tra bằng Builder/invariant check \cite{gamma1994}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ==============================================================================
+\section{Design Problems and Refactoring (Vấn đề Thiết kế \& Tái cấu trúc)}
+% ==============================================================================
+
+Kế thừa (\textit{inheritance}) là cơ chế quen thuộc giúp định nghĩa hệ phân cấp kiểu và tái sử dụng mã nguồn nhanh chóng, nhưng nếu sử dụng thiếu chọn lọc --- đặc biệt là để tái sử dụng cài đặt nội bộ (\textit{white-box reuse}) hoặc ép nhiều chiều biến đổi độc lập vào cùng một cây phân cấp tuyến tính --- thiết kế phần mềm sẽ dễ rơi vào các triệu chứng suy thoái kiến trúc như \textbf{cứng nhắc (\textit{rigidity})}, \textbf{dễ vỡ (\textit{fragility})} và \textbf{khó tái sử dụng độc lập (\textit{immobility})} \cite{gamma1994,martin2000}.
+
+\subsection{Các tình huống kế thừa dẫn đến thiết kế kém}
+
+\subsubsection{Sự cố lớp cơ sở dễ vỡ (Fragile Base Class Problem) và cơ chế gọi ngược (down-calls)}
+Khi lớp con kế thừa cài đặt theo mô hình hộp trắng (\textit{white-box reuse}), ranh giới đóng gói bị phá vỡ (\textit{de-encapsulation}): lớp con truy cập được trạng thái \texttt{protected} và phụ thuộc ngầm vào trình tự xử lý nội bộ lớp cha, khiến thay đổi tưởng chừng vô hại ở lớp cha có thể làm hỏng lớp con \cite{gamma1994,gedenryd2002}. Rủi ro tăng mạnh khi lớp cha gọi phương thức \texttt{virtual} có thể bị ghi đè (\textit{down-call}) \cite{gamma1994}: nếu \texttt{Order::addItems} ban đầu gọi lặp \texttt{addItem(p)} nhưng sau đó tối ưu thành cộng thẳng vào biến nội bộ (vẫn đúng với hợp đồng \texttt{Order}), lớp con \texttt{CardOrder} sẽ âm thầm mất toàn bộ phí --- biểu hiện trực tiếp của tính dễ vỡ (\textit{Fragility}) \cite{martin2000}.
+
+\subsubsection{Bùng nổ lớp con (Subclass Explosion) khi kết hợp nhiều đặc tính độc lập}
+Đơn kế thừa ép mọi chiều biến thiên độc lập vào một cây phân cấp tĩnh \cite{gamma1994,scharli2003}: với $N$ chiều độc lập mà chiều $i$ có $M_i$ biến thể, số lớp con tăng theo tích $\prod_{i=1}^{N} M_i$ ($M^N$ nếu đồng đều). Ví dụ trong GUI, \texttt{TextView} cần thêm viền và cuộn phải tạo \texttt{BorderedTextView}, \texttt{ScrollableTextView}, \texttt{BorderedScrollableTextView} \cite{gamma1994}; còn ở hệ thống đơn hàng, $3 \times 3 \times 3 = 27$ lớp tổ hợp gây lặp code, trong khi đa kế thừa hay \textit{mixins} lại vướng xung đột trạng thái (\textit{diamond problem}) và thứ tự tuyến tính \cite{scharli2003}.
+
+\subsubsection{Vi phạm Nguyên lý thay thế Liskov (LSP) và quan hệ IS-A không phù hợp}
+Quan hệ \textbf{IS-A} đời thường không tự động tương đương \textit{behavioral subtyping}: theo Liskov \& Wing, lớp con phải giữ nguyên \textit{precondition} không chặt hơn, \textit{postcondition} không yếu hơn, cùng \textit{invariant} và \textit{history property} của lớp cha \cite{liskov1994,martin2000}. Ví dụ, cho \texttt{Circle} kế thừa \texttt{Ellipse} sẽ làm hỏng hậu điều kiện của \texttt{SetFoci(a, b)} \cite{martin2000}, hay \textit{mutable array} không thể là \textit{subtype} của \textit{immutable sequence} \cite{liskov1994}. Khi LSP bị phá vỡ, phía gọi buộc phải dùng \texttt{if (typeid(...) == ...)} hoặc \texttt{dynamic\_cast}, kéo theo \textbf{vi phạm luôn OCP} \cite{martin2000}.
+
+\subsubsection{Khó thay đổi hành vi lúc chạy (Difficulty Changing Behavior at Runtime) và gắn kết chặt (Tight Coupling)}
+Ràng buộc tĩnh tại \textit{compile-time} khiến một đối tượng đã khởi tạo không thể đổi thuật toán xử lý khi đang chạy nếu không tạo đối tượng mới hoặc thêm cờ rẽ nhánh \cite{gamma1994}. Đồng thời, phụ thuộc trực tiếp vào dữ liệu lớp cha trái với nguyên lý \textit{Autognosis} \cite{cook2009}, dẫn tới \textit{Rigidity} (sửa một chỗ vỡ dây chuyền) và \textit{Immobility} (không tách riêng hành vi để tái sử dụng) \cite{gamma1994,martin2000}. Vì vậy \textit{C++ Core Guidelines} (\texttt{C.hier: C.120--C.129}) khuyến nghị ưu tiên thành viên dữ liệu (\textit{composition}) khi chỉ cần tái sử dụng cài đặt \cite{cppcoreguidelines}.
+
+\subsection{Phân tích sâu và Tái cấu trúc bằng Composition (Bài toán Xử lý Đơn hàng -- Order)}
+Ở \textbf{Part 2 (Ví dụ 1)}, mô hình xử lý thanh toán (\texttt{OrderCheckout} và \texttt{PaymentStrategy}) đã được dùng để minh họa các vấn đề \textit{Class Explosion}, \textit{State Bloat} và \textit{Run-time Flexibility}. Trong mục này, ta tiếp tục đào sâu chính miền nghiệp vụ xử lý đơn hàng ở tầng tích lũy dòng hàng (\texttt{Order} và \texttt{CardOrder}) nhằm cô lập và chứng minh bằng mã nguồn chạy thực tế hai vấn đề cốt lõi chưa được phân tích sâu ở Part 2: \textbf{Fragile Base Class Problem} (qua cơ chế \textit{down-call} trong \texttt{addItems}) và \textbf{De-encapsulation / Tight Coupling}.
+
+\subsubsection{Thiết kế có vấn đề bằng Kế thừa (Problematic Inheritance Design)}
+Trong thiết kế ban đầu, lớp cha \texttt{Order} quản lý số lượng món hàng (\texttt{itemCount}), tổng tiền hàng tạm tính (\texttt{subtotal}) và cung cấp cả \texttt{addItem(price)} lẫn \texttt{addItems(prices)} (thêm hàng loạt). Lớp con \texttt{CardOrder} kế thừa công khai từ \texttt{Order} để cộng thêm phí xử lý thẻ tín dụng (tỷ lệ \texttt{feeRate = 2\%} và phí cố định \texttt{perItemFee = 5.0} trên mỗi món), lưu tổng phí vào \texttt{totalFee}, đồng thời ghi đè \texttt{addItem(price)} để tính phí theo từng món và ghi đè \texttt{getTotal()} để trả về \texttt{subtotal + totalFee} (minh họa ở Hình~\ref{fig:refactoring-uml}a).
+
+\begin{lstlisting}[caption={Thiết kế kế thừa ban đầu cho bài toán \texttt{Order} và \texttt{CardOrder} (\texttt{inheritance\_v1}).}]
+class Order {
+protected:
+    int itemCount = 0;
+    double subtotal = 0.0;
+
+public:
+    virtual ~Order() = default;
+
+    virtual void addItem(double price) {
+        subtotal += price;
+        itemCount += 1;
+    }
+
+    // Phien ban dau: lop cha goi down-call toi addItem(p) cho tung mon
+    virtual void addItems(const std::vector<double>& prices) {
+        for (double p : prices) {
+            addItem(p); // Late-bound self-reference (down-call)
+        }
+    }
+
+    virtual double getTotal() const { return subtotal; }
+    double getSubtotal() const { return subtotal; }
+    int getItemCount() const { return itemCount; }
+};
+
+class CardOrder : public Order {
+private:
+    double feeRate;     // Ty le phi theo gia tri mon (vd: 2% = 0.02)
+    double perItemFee;  // Phi co dinh tren moi mon (vd: 5.0)
+    double totalFee = 0.0;
+
+public:
+    CardOrder(double rate = 0.02, double fixedPerItem = 5.0)
+        : feeRate(rate), perItemFee(fixedPerItem) {}
+
+    void addItem(double price) override {
+        Order::addItem(price);
+        totalFee += price * feeRate + perItemFee;
+    }
+
+    double getTotal() const override {
+        return subtotal + totalFee;
+    }
+};
+\end{lstlisting}
+
+\subsubsection{Vì sao thiết kế này có vấn đề? (Bằng chứng lỗi)}
+\subitemhead{1. Hành vi lớp con bị phá vỡ khi tối ưu cài đặt nội bộ lớp cha (Fragile Base Class Problem):}
+Ở phiên bản đầu (\texttt{inheritance\_v1}), khi gọi \texttt{cardOrder.addItems(\{100.0, 200.0\})} với \texttt{CardOrder(0.02, 5.0)}:
+\begin{itemize}
+  \item Món 1 (\texttt{100.0}): \texttt{subtotal += 100.0}, \texttt{totalFee += 100.0 * 0.02 + 5.0 = 7.0}.
+  \item Món 2 (\texttt{200.0}): \texttt{subtotal += 200.0}, \texttt{totalFee += 200.0 * 0.02 + 5.0 = 9.0}.
+  \item Kết quả kỳ vọng: \texttt{subtotal} đạt \texttt{300.0}, \texttt{totalFee} đạt \texttt{16.0}, \texttt{getTotal() = 316.0} và \texttt{getItemCount() = 2} (\textbf{PASS}).
+\end{itemize}
+
+Bây giờ, giả sử lập trình viên bảo trì lớp cha \texttt{Order} tối ưu hiệu năng cho \texttt{Order::addItems} bằng cách cộng dồn toàn bộ giỏ hàng rồi cập nhật thẳng vào \texttt{subtotal} và \texttt{itemCount} một lần để tránh $N$ lời gọi hàm ảo \texttt{addItem}:
+
+\begin{lstlisting}[caption={Sửa đổi cài đặt nội bộ trong lớp cha \texttt{Order::addItems} (\texttt{inheritance\_v2}).}]
+virtual void addItems(const std::vector<double>& prices) {
+    double batchSum = 0.0;
+    for (double p : prices) {
+        batchSum += p;
+    }
+    subtotal += batchSum;
+    itemCount += static_cast<int>(prices.size());
+}
+\end{lstlisting}
+
+Điểm nguy hiểm nhất của sửa đổi này là \textbf{bản thân lớp cha \texttt{Order} vẫn đúng 100\%}: lời gọi \texttt{baseOrder.\-addItems(\{100.0, 200.0\})} vẫn giữ tổng \texttt{300.0} và \texttt{itemCount == 2}, nên mọi unit test trên \texttt{Order} đều pass. Tuy nhiên, dù mã nguồn \texttt{CardOrder} không đổi dòng nào, \texttt{Order::addItems} không còn gọi \textit{down-call} tới \texttt{addItem} nữa nên \texttt{CardOrder::addItem} bị bỏ qua: số lượng món vẫn là \texttt{2}, nhưng \texttt{totalFee} kẹt ở \texttt{0.0} và \texttt{getTotal()} trả về \textbf{\texttt{300.0} thay vì \texttt{316.0}} (mất toàn bộ \texttt{16.0} tiền phí) $\rightarrow$ \textbf{FAIL!}
+
+\subitemhead{2. Phá vỡ đóng gói (De-encapsulation), gắn kết chặt và cứng nhắc lúc chạy:}
+\begin{itemize}
+  \item \textbf{Phụ thuộc biến \texttt{protected}:} \texttt{CardOrder::getTotal()} đọc trực tiếp biến \texttt{protected subtotal} của \texttt{Order} (và nhiều cài đặt non tay thậm chí ghi đè thẳng tiền phí vào \texttt{subtotal}, làm biến dạng bất biến \textit{``tạm tính trước phí''} của lớp cha). Nếu \texttt{Order} đổi cấu trúc lưu trữ (ví dụ lưu danh sách \texttt{std::vector<double>} thay vì cộng dồn \texttt{subtotal}), \texttt{CardOrder} sẽ vỡ theo ở mức biên dịch hoặc logic \cite{gamma1994,gedenryd2002}.
+  \item \textbf{Không thể đổi chính sách lúc chạy:} Nếu khách hàng đang tạo đơn dưới dạng \texttt{CardOrder} rồi đổi ý sang thanh toán tiền mặt trước khi chốt đơn, hệ thống không thể tháo bỏ phần phí thẻ trên chính thực thể \texttt{CardOrder} đang tồn tại mà buộc phải cấp phát đối tượng mới và sao chép trạng thái \cite{gamma1994}.
+\end{itemize}
+
+\subsubsection{Tái cấu trúc bằng Composition (Refactored Design)}
+Áp dụng nguyên lý \textbf{Composition over Inheritance} và mẫu thiết kế \textbf{Strategy} \cite{gamma1994}, ta tách hẳn trách nhiệm tính phí thanh toán ra khỏi \texttt{Order} thành một giao diện độc lập \texttt{FeePolicy} với các cài đặt cụ thể \texttt{CashPolicy} và \texttt{CardPolicy}. Lớp \texttt{Order} không còn cho phép lớp con can thiệp vào vòng đời \texttt{addItem}/\texttt{addItems} qua kế thừa cài đặt nữa, mà giữ một thành phần \texttt{std::unique\_ptr<FeePolicy> policy} theo quan hệ \textbf{HAS-A} (đồng bộ quyền sở hữu độc quyền và cơ chế kiểm tra \texttt{nullptr} an toàn như \texttt{OrderCheckout} ở Part 2) và ủy quyền (\textit{delegate}) việc tính phí ngay trong \texttt{getTotal()}.
+
+Đặc biệt, để chứng minh triệt để việc giải quyết \textbf{Fragile Base Class Problem}, lớp \texttt{Order} mới \textbf{giữ nguyên bản tối ưu cộng dồn trực tiếp trong \texttt{Order::addItems}} (không gọi \texttt{addItem}). Nhờ trách nhiệm tính phí được chuyển sang \texttt{FeePolicy} dựa trên trạng thái tổng hợp công khai \texttt{(subtotal, itemCount)}, việc tối ưu vòng lặp nội bộ của \texttt{Order} không bao giờ làm sai lệch phép tính phí nữa (xem đối chiếu ở Hình~\ref{fig:refactoring-uml}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.78, transform shape]
+    % --- (a) Before: Inheritance ---
+    \node[font=\bfseries\small] at (0, 1.35) {(a) Trước tái cấu trúc: Kế thừa (\texttt{Order} / \texttt{CardOrder})};
+    \node[umlclass, minimum width=5.6cm] (ord1) at (0, 0)
+      {\textbf{Order}\\\# itemCount: int, \# subtotal: double\\+ addItem(price), + addItems(prices)\\+ getTotal() : double};
+    \node[umlclass, minimum width=5.6cm] (card1) at (0, -2.55)
+      {\textbf{CardOrder}\\- feeRate, perItemFee, totalFee\\+ addItem(price) : void\\+ getTotal() : double};
+    \draw[umlinherit] (card1.north) -- (ord1.south);
+
+    % --- (b) After: Composition (Strategy) ---
+    \node[font=\bfseries\small] at (0, -4.15) {(b) Sau tái cấu trúc: Composition (\texttt{Order} HAS-A \texttt{FeePolicy})};
+    \node[umlclass, minimum width=5.0cm] (ord2) at (-4.1, -6.0)
+      {\textbf{Order}\\- itemCount: int, - subtotal: double\\- policy: unique\_ptr<FeePolicy>\\+ setPolicy(newPolicy) : void\\+ addItems(prices) : void\\+ getTotal() : double};
+    \node[umlclass, minimum width=4.6cm] (fpol) at (3.2, -6.0)
+      {\textit{<<interface>>}\\\textbf{FeePolicy}\\+ calcFee(subtotal, itemCount) : double\\+ getName() : string};
+
+    \draw[umlcompose] (ord2.east) -- node[above=2pt, font=\scriptsize] {-policy} (fpol.west);
+
+    \node[umlclass, minimum width=4.0cm] (cashp) at (0.8, -8.85)
+      {\textbf{CashPolicy}\\+ calcFee(...) : double\\+ getName() : string};
+    \node[umlclass, minimum width=4.2cm] (cardp) at (5.6, -8.85)
+      {\textbf{CardPolicy}\\- rate, perItemFee\\+ calcFee(...) : double\\+ getName() : string};
+
+    \coordinate (bus3) at (3.2, -7.65);
+    \draw[dashed, thick] (cashp.north) |- (bus3) (cardp.north) |- (bus3);
+    \draw[umlimpl] (bus3) -- (fpol.south);
+  \end{tikzpicture}
+  \caption{Sơ đồ lớp minh họa trước (a) và sau khi tái cấu trúc bằng Composition (b).}
+  \label{fig:refactoring-uml}
+\end{figure}
+
+Đoạn mã sau trích phần lõi tái cấu trúc từ \href{https://github.com/beater001/Composition-over-inheritance/blob/main/src/part3_refactoring.cpp}{\texttt{src/part3\_refactoring.cpp}} (chương trình đầy đủ gồm \texttt{inheritance\_v1}, \texttt{inheritance\_v2} và các ca kiểm thử nằm trên GitHub trong thư mục \texttt{src/}).
+
+\lstinputlisting[firstline=165, lastline=253, firstnumber=165, caption={Phần lõi tái cấu trúc Composition (\texttt{FeePolicy} và \texttt{Order}) trong \texttt{src/part3\_refactoring.cpp}.}]{../src/part3_refactoring.cpp}
+
+\begin{lstlisting}[style=consolestyle, caption={Kết quả biên dịch và thực thi thực tế của \texttt{src/part3\_refactoring.cpp} với \texttt{g++ -std=c++17 -Wall -Wextra -pedantic}.}]
+=========================================
+Student Name : Ha Bao Long
+Student ID   : 25120092
+=========================================
+
+--- [1] Inheritance v1 (truoc khi toi uu Order::addItems) ---
+[PASS] v1::Order.addItems({100, 200}) | total=300.00 (expected 300.00), itemCount=2 (expected 2)
+[PASS] v1::CardOrder.addItems({100, 200}) | total=316.00 (expected 316.00), itemCount=2 (expected 2)
+
+--- [2] Inheritance v2 (sau khi toi uu noi bo Order::addItems) ---
+[PASS] v2::Order.addItems({100, 200}) [lop cha van dung] | total=300.00 (expected 300.00), itemCount=2 (expected 2)
+[FAIL] v2::CardOrder.addItems({100, 200}) [LOP CON BI VO!] | total=300.00 (expected 316.00), itemCount=2 (expected 2)
+
+--- [3] Composition (Order HAS-A FeePolicy, giu nguyen toi uu addItems) ---
+[PASS] Composition Order + CardPolicy | total=316.00 (expected 316.00), itemCount=2 (expected 2)
+[Warn] Bo qua setPolicy(nullptr) de giu nguyen chinh sach hien tai (CardPolicy (2% + 5.0/item)).
+[PASS] After setPolicy(nullptr) guard | total=316.00 (expected 316.00), itemCount=2 (expected 2)
+-> Chuyen chinh sach thanh toan sang: CashPolicy (0% fee)
+[PASS] Runtime switch to CashPolicy | total=300.00 (expected 300.00), itemCount=2 (expected 2)
+\end{lstlisting}
+
+\subsubsection{Đánh giá cải thiện và những điểm trở nên khó hơn hoặc dài dòng hơn (Trade-offs)}
+
+\subitemhead{Những điểm cải thiện:}
+\begin{enumerate}
+  \item \textbf{Cách ly trách nhiệm và loại bỏ Fragile Base Class Problem:} \texttt{Order} đóng gói hoàn toàn \texttt{subtotal} và \texttt{itemCount} ở mức \texttt{private} (tôn trọng đóng gói và nguyên lý \textit{Autognosis} \cite{gedenryd2002,cook2009}); việc tối ưu nội bộ \texttt{Order::addItems} không còn ảnh hưởng tới logic tính phí của \texttt{CardPolicy}.
+  \item \textbf{Linh hoạt hoán đổi hành vi lúc chạy (\textit{run-time}):} Thông qua \texttt{setPolicy(...)} kèm bảo vệ \texttt{nullptr}, cùng một thể hiện \texttt{Order} có thể đổi từ \texttt{CardPolicy} sang \texttt{CashPolicy} (hoặc bất kỳ chính sách ví điện tử mới nào) mà không cần hủy đơn hàng hay thêm rẽ nhánh điều kiện \cite{gamma1994}.
+  \item \textbf{Dễ kiểm thử và tái sử dụng hộp đen (\textit{black-box reuse}):} \texttt{CardPolicy} và \texttt{CashPolicy} là các thành phần nhỏ độc lập, có thể viết unit test trực tiếp bằng bộ tham số \texttt{(subtotal, itemCount)} mà không cần khởi tạo toàn bộ ngữ cảnh \texttt{Order} \cite{gamma1994}.
+\end{enumerate}
+
+\subitemhead{Những điểm trở nên khó hơn hoặc dài dòng hơn (Trade-offs):}
+\begin{enumerate}
+  \item \textbf{Mã nguồn dài dòng và chi phí lắp ráp (\textit{boilerplate \& dependency wiring}):} Thay vì chỉ viết một lớp con \texttt{CardOrder}, ta phải định nghĩa thêm giao diện \texttt{FeePolicy}, các lớp chính sách (\texttt{CashPolicy}, \texttt{CardPolicy}), quản lý quyền sở hữu con trỏ thông minh (\texttt{std::unique\_ptr} + \texttt{std::move}) và viết mã kiểm tra an toàn \texttt{nullptr} ở cả constructor lẫn \texttt{setPolicy}. Nếu sau này \texttt{Order} cần ghép thêm nhiều chính sách độc lập (\texttt{TaxPolicy}, \texttt{DiscountPolicy}, \texttt{ShippingPolicy}), phần hàm khởi tạo, hàm setter và logic kiểm tra tính tương thích giữa các chính sách sẽ dài và phức tạp hơn đáng kể \cite{gamma1994}.
+  \item \textbf{Chi phí truyền dữ liệu qua giao diện và gián tiếp lúc chạy (\textit{communication \& indirection overhead}):} Theo Gamma et al., một nhược điểm cố hữu của mẫu Strategy là \textit{Context} (\texttt{Order}) phải truyền dữ liệu ngữ cảnh (\texttt{subtotal}, \texttt{itemCount}) qua biên giới giao diện \texttt{FeePolicy::calcFee(...)} ngay cả khi một số cài đặt cụ thể (như \texttt{CashPolicy}) hoàn toàn không dùng tới các tham số đó \cite{gamma1994}. Đồng thời, việc cấp phát động (\texttt{std::make\_unique}) và điều phối qua hàm ảo (\textit{virtual dispatch}) tạo ra chi phí gián tiếp nhỏ so với lời gọi trực tiếp \cite{gamma1994,gedenryd2002}.
+  \item \textbf{Khó theo dõi hành vi chỉ bằng cách đọc cây lớp tĩnh:} Vì quy tắc tính phí thực tế được lắp ghép động qua \texttt{FeePolicy} lúc chạy, người bảo trì không thể chỉ nhìn vào định nghĩa lớp \texttt{Order} để biết ngay một đơn hàng đang chịu biểu phí nào mà phải lần theo chỗ khởi tạo và các lời gọi \texttt{setPolicy(...)} trong luồng thực thi \cite{gamma1994}.
+\end{enumerate}
+
+% ==============================================================================
+\section{Critical Thinking and Trade-offs (Tư duy Phản biện \& Đánh đổi)}
+% ==============================================================================
+
+\subsection{Liệu Composition có luôn tốt hơn Inheritance không? Tại sao? (Is composition always better than inheritance? Why or why not?)}
+\textbf{Không.} Dù nguyên lý \textit{``Favor object composition over class inheritance''} giúp tránh nhiều bẫy của việc tạo lớp con, không cơ chế nào vượt trội tuyệt đối trong mọi hoàn cảnh \cite{gamma1994}:
+\begin{itemize}
+  \item \textbf{Composition tốt hơn} khi cần hoán đổi hành vi tại \textit{run-time}, bảo vệ đóng gói qua giao diện công khai (\textit{black-box reuse}), hoặc kết hợp nhiều chiều biến đổi độc lập --- như \texttt{Order\-Checkout} đổi \texttt{Payment\-Strategy} và \textit{fallback} lúc chạy, \texttt{GameCharacter} tránh $3^3 = 27$ lớp con (\textbf{Part 2}), hay \texttt{Order} tách \texttt{FeePolicy} để loại bỏ \textit{Fragile Base Class} (\textbf{Part 3}) \cite{gamma1994,gedenryd2002}.
+  \item \textbf{Inheritance tốt hơn} khi tồn tại quan hệ \textbf{IS-A} chuẩn LSP \cite{liskov1994,martin2000} để tận dụng đa hình, khi dựng \textit{framework} với mẫu \textit{Template Method}, hoặc khi cây phân cấp rất nông (1--2 tầng) và ổn định \cite{gamma1994,cppcoreguidelines}.
+\end{itemize}
+Như Gang of Four tổng kết (\textit{``Inheritance and object composition thus work together''} \cite{gamma1994}), \textbf{kế thừa giao diện} (\texttt{Payment\-Strategy}, \texttt{FeePolicy}) tạo hợp đồng đa hình để \textbf{kết hợp đối tượng} lắp ráp các cài đặt cụ thể linh hoạt \cite{gamma1994,cppcoreguidelines}.
+
+\subsection{Những bất lợi của Composition là gì? (What are the disadvantages of composition?)}
+Composition vẫn đi kèm các đánh đổi kỹ thuật đáng chú ý \cite{gamma1994,gedenryd2002}:
+\begin{itemize}
+  \item \textbf{Gia tăng đối tượng nhỏ (\textit{``lots of little objects''}):} Tách \texttt{Character} thành 13 lớp ở \textbf{Part 2} (\texttt{Game\-Character}, 3 giao diện, 9 lớp hành vi) làm tăng chi phí quản lý vòng đời và lắp ráp con trỏ thông minh \texttt{std::unique\_ptr} \cite{gamma1994}.
+  \item \textbf{Mã chuyển tiếp và lắp ráp (\textit{boilerplate}):} Lớp bao bọc hoặc điều phối phải tự viết hàm chuyển tiếp, constructor tiêm phụ thuộc và kiểm tra \texttt{nullptr} \cite{gamma1994} (rõ khi \texttt{Order} ở \textbf{Part 3} ghép thêm thuế hoặc giảm giá).
+  \item \textbf{Communication overhead \& gián tiếp lúc chạy:} Ở \textbf{Part 3}, \texttt{Order} phải truyền \texttt{(subtotal, itemCount)} qua \texttt{FeePolicy::calcFee(...)} dù \texttt{CashPolicy} bỏ qua hoàn toàn hai tham số này \cite{gamma1994}; ngoài ra, \textit{virtual dispatch} tạo độ trễ nhỏ nếu không được \textit{inline} \cite{gamma1994,gedenryd2002}.
+  \item \textbf{Khó theo dõi tĩnh \& bẫy danh tính đối tượng (\textit{object identity}):} Phải lần theo chỗ gán \texttt{set\-Policy(...)} để biết cấu hình hành vi thực tế; riêng với \textit{Decorator}, lớp bọc (\texttt{Border\-Decorator}) khác danh tính con trỏ với lõi (\texttt{TextView}) dẫn tới lỗi khi so sánh tham chiếu trực tiếp \cite{gamma1994}.
+\end{itemize}
+
+\subsection{Lạm dụng Composition quá mức có thể làm thiết kế phức tạp một cách không cần thiết không? (Can excessive composition make a design unnecessarily complicated?)}
+\textbf{Có.} Áp dụng composition máy móc dẫn đến \textit{over-engineering} \cite{gamma1994,gedenryd2002}: (1) \textbf{Mạng lưới phụ thuộc chằng chịt} khi xé nhỏ một thực thể thành hàng chục mảnh rời (như ngoài 3 thành phần của \texttt{Shipment} ở \textbf{Part 2}, nếu tách thêm thuế, bảo hiểm, đóng gói, audit log sẽ cần nhiều \textit{Builder}/\textit{Factory} phức tạp để kiểm soát tổ hợp hợp lệ và rất khó \textit{debug}); (2) \textbf{Hiệu ứng lan truyền} buộc phải sửa chữ ký giao diện chung hoặc thêm \textbf{lớp điều phối / bọc trung gian (\textit{coordinator / wrapper classes})} khi thay đổi luồng nghiệp vụ; và (3) \textbf{Mất tính gọn nhẹ} nếu bài toán nhỏ chỉ có 1--2 biến thể cố định không bao giờ đổi lúc chạy \cite{gamma1994,cppcoreguidelines}.
+
+\subsection{Khi nào Inheritance là một lựa chọn thiết kế tốt? (When is inheritance a good design choice?)}
+\begin{itemize}
+  \item \textbf{Quan hệ \textit{IS-A} chuẩn LSP:} Bảo toàn tiền/hậu điều kiện và bất biến của lớp cha \cite{liskov1994,martin2000} (tránh lỗi như \texttt{Circle}/\texttt{Ellipse} ở \texttt{SetFoci} \cite{martin2000} hay \texttt{CardOrder} ở \textbf{Part 3}).
+  \item \textbf{Kế thừa giao diện thuần túy (\textit{Interface Inheritance}):} Lớp trừu tượng không chứa trạng thái (\texttt{Payment\-Strategy}, \texttt{FeePolicy}) theo \textit{C++ Core Guidelines} (\texttt{C.hier: C.120--C.129}) \cite{gamma1994,cppcoreguidelines}.
+  \item \textbf{Framework / Template Method \& Chia sẻ cục bộ cùng họ:} Cố định khung quy trình bất biến (\texttt{ShippingWorkflow}) với các \textit{hook} cho lớp con, hoặc tạo \texttt{CardStrategyBase} dùng chung logic che số thẻ cho \texttt{CreditCardStrategy} và \texttt{DebitCardStrategy} (\textbf{Part 2}) \cite{gamma1994}.
+  \item \textbf{Composite Pattern \& Cây phân cấp nông ổn định:} Mẫu \textit{Composite} (thư mục/tập tin, GUI) phối hợp \textit{kế thừa giao diện} (\texttt{Component}) với \textit{kết hợp đệ quy} để xử lý đồng nhất nút lá và nhóm; cây 1--2 tầng ít thay đổi cũng dùng kế thừa gọn nhẹ \cite{gamma1994,cppcoreguidelines}.
+\end{itemize}
+
+\subsection{Composition liên quan như thế nào đến hai mẫu thiết kế Strategy và Decorator? (How does composition relate to the Strategy and Decorator design patterns?)}
+Cả hai mẫu đều hiện thực hóa nguyên lý ưu tiên composition tại \textit{run-time} theo triết lý của Gang of Four: \textbf{``Changing the skin of an object versus changing its guts''} \cite{gamma1994}. \textbf{Strategy} thay đổi \textit{thuật toán bên trong} (\textit{guts}) qua giao diện ủy quyền --- như \texttt{Order\-Checkout} dùng \texttt{Payment\-Strategy} (\textbf{Part 2}) hay \texttt{Order} dùng \texttt{Fee\-Policy} (\textbf{Part 3}) để bỏ nhánh \texttt{if-else} và đổi thuật toán lúc chạy. Ngược lại, \textbf{Decorator} mở rộng \textit{trách nhiệm bên ngoài} (\textit{skin}) bằng \textbf{kết hợp đệ quy} và \textbf{bao bọc trong suốt}: bọc tuần tự \texttt{Border\-Decorator} quanh \texttt{Scroll\-Decorator} và \texttt{TextView} thay cho lớp tổ hợp tĩnh \texttt{Bordered\-Scrollable\-TextView} \cite{gamma1994} (hoặc bọc \texttt{Card\-Policy} bằng \texttt{Discount\-Decorator}). Bảng~\ref{tab:part4-strategy-decorator} tóm tắt đối chiếu hai mẫu.
+
+\begin{table}[H]
+  \centering
+  \caption{Đối chiếu hai mẫu thiết kế Strategy và Decorator dưới góc nhìn Composition.}
+  \label{tab:part4-strategy-decorator}
+  \footnotesize\setstretch{1.15}
+  \setlength{\tabcolsep}{6pt}
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+    \toprule
+    Tiêu chí đối chiếu & Strategy & Decorator \\
+    \midrule
+    Triết lý thiết kế \cite{gamma1994} & Thay \textit{bên trong} (\textit{changing its guts}) -- hoán đổi thuật toán của \texttt{Context}. & Bọc \textit{bên ngoài} (\textit{changing its skin}) -- cộng thêm tính năng cho \texttt{Component}. \\
+    \addlinespace[3pt]
+    Cấu trúc kết hợp & \texttt{Context} giữ \textbf{1} (hoặc vài) \texttt{Strategy} ngang cấp (\texttt{Order} $\rightarrow$ \texttt{FeePolicy}). & Lồng \textbf{đệ quy nhiều tầng} cùng giao diện (\texttt{Decorator} $\rightarrow$ \texttt{Component}). \\
+    \addlinespace[3pt]
+    Nhận thức phía gọi & \texttt{Context} / \textit{Client} chủ động chọn hoặc đổi \texttt{Strategy} qua setter. & Trong suốt với \textit{Client}, nhưng dễ vướng bẫy \textit{object identity} \cite{gamma1994}. \\
+    \addlinespace[3pt]
+    Đánh đổi nổi bật \cite{gamma1994} & Tốn \textit{communication overhead} khi truyền tham số qua giao diện chung. & Sinh nhiều lớp bọc nhỏ (\textit{forwarding boilerplate}) và khó debug chuỗi dài. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Composition hỗ trợ tuân thủ Nguyên lý Đóng/Mở (OCP) và Nguyên lý Đảo ngược Phụ thuộc (DIP) như thế nào? (How does composition help follow the Open/Closed Principle and Dependency Inversion Principle?)}
+\begin{itemize}
+  \item \textbf{Nguyên lý Đóng/Mở (OCP):} Tách phần biến đổi ra sau giao diện chuẩn giúp mô-đun \textit{mở để mở rộng} nhưng \textit{đóng để sửa đổi} \cite{gamma1994,martin2000}. Ở \textbf{Part 3}, thêm \texttt{EWalletPolicy} cài đặt \texttt{FeePolicy} không phải sửa bất kỳ dòng mã nào trong \texttt{Order} (tương tự tách trừu tượng \texttt{Modem}/\texttt{LogOn} trong Martin \cite{martin2000}, tránh nhánh \texttt{if (typeid(...) == ...)} phá OCP).
+  \item \textbf{Nguyên lý Đảo ngược Phụ thuộc (DIP):} Cả mô-đun cấp cao lẫn chi tiết cấp thấp cùng phụ thuộc vào \textit{abstraction} đóng vai trò ``bản lề mở rộng'' (\textit{hinge point}) \cite{martin2000}. Ở \textbf{Part 2 (Ví dụ 3)}, \texttt{Shipment} không gắn cứng với \texttt{Refrigerated\-Truck\-Carrier} mà chỉ trỏ tới \texttt{TransportCarrier}, \texttt{PricingCalculator} và \texttt{DeliveryValidator}, giúp đảo ngược phụ thuộc và dễ giả lập (\textit{mock}) khi kiểm thử \cite{gamma1994,gedenryd2002,martin2000}.
+\end{itemize}
+
+% ==============================================================================
+\section{Personal Conclusion (Kết luận Cá nhân)}
+% ==============================================================================
+
+\begin{itemize}
+  \item \textbf{Most important lessons learned:}
+  \begin{itemize}
+    \item Tìm hiểu sâu hơn về kế thừa (\textit{inheritance}) --- ưu điểm và nhược điểm, các quy tắc thiết kế khi áp dụng vào thực tế, các lỗi tiềm ẩn và cách dùng kế thừa đúng chỗ.
+    \item Đổi tư duy tái sử dụng code từ kế thừa sang \textit{composition} thông qua lắp ghép các \textit{interface} để giải quyết linh hoạt các bài toán thực tế.
+    \item Hiểu rõ nguyên lý \textit{composition over inheritance}.
+  \end{itemize}
+  \item \textbf{Warning signs to reconsider an inheritance-based design:}
+  \begin{itemize}
+    \item Số lượng lớp con nhiều (\textit{class explosion}).
+    \item Sai quan hệ IS-A và vi phạm nguyên lý LSP.
+    \item Khi thay đổi các hành vi trong lúc chạy (\textit{run-time}).
+  \end{itemize}
+  \item \textbf{Personal guidelines for choosing between inheritance and composition:}
+  \begin{itemize}
+    \item Dùng \textit{inheritance} khi tuân theo nguyên lý LSP, có quan hệ IS-A và nên dùng \textit{virtual inheritance} khi cần.
+    \item Ưu tiên dùng \textit{composition} khi các đối tượng có nhiều hành vi giống nhau nhưng khác cách thức mà không đưa về \textit{inheritance} được vì vi phạm LSP.
+  \end{itemize}
+\end{itemize}
+
+% ==============================================================================
+\printbibliography[heading=bibintoc, title={References (Tài liệu tham khảo)}]
+
+\vspace{1cm}
+\phantomsection
+\section*{AI Use Statement}
+\addcontentsline{toc}{section}{AI Use Statement}
+
+\noindent\begin{tikzpicture}
+  \node[draw=black, fill=white,
+        inner sep=10pt, text width=\dimexpr\textwidth-24pt\relax, align=left]
+    {\small\setstretch{1.35}%
+      \textbf{Tuyên bố sử dụng công cụ AI:} Tôi \textbf{có} sử dụng công cụ AI để hỗ trợ thực hiện bài tập này.\\[4pt]
+      \textbf{Công cụ đã sử dụng:} Google NotebookLM, Google Antigravity (Gemini).\\[4pt]
+      \textbf{Cách thức sử dụng:} Tôi sử dụng Google NotebookLM để tổng hợp và đối chiếu thông tin từ các bài báo, tài liệu tham khảo gốc đã lưu cục bộ. Tôi dùng Google Antigravity (Gemini) để kiểm tra, đánh giá nội dung các phần nháp, rà soát lỗi logic trong mã nguồn C++/sơ đồ UML, cũng như hỗ trợ chỉnh sửa văn bản và định dạng tài liệu LaTeX.\\[6pt]
+      \textbf{Cam kết:} Tôi đã kiểm tra toàn bộ tài liệu tham khảo và tự biên dịch, chạy thử tất cả mã nguồn nộp kèm. Phần Part 5 hoàn toàn do tôi tự viết.\\[4pt]
+      \textbf{Họ tên / MSSV / Ngày:} Hà Bảo Long / 25120092 / \today
+    };
+\end{tikzpicture}
+
+\end{document}

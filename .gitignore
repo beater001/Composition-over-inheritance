@@ -1,0 +1,28 @@
+# Third-party PDFs, reference library, and local working notes/drafts
+2002_09.pdf
+2002_09_summary.md
+Erich Gamma*.pdf
+references/
+Composition_over_inheritance_assignment.md
+Composition_over_inheritance_knowledge_guide.md
+Verified_Scholar_Sources.md
+Part *.md
+
+# LaTeX auxiliary/build artifacts and duplicate intermediate PDF
+report_latex/*.aux
+report_latex/*.bbl
+report_latex/*.bcf
+report_latex/*.blg
+report_latex/*.log
+report_latex/*.out
+report_latex/*.run.xml
+report_latex/*.toc
+report_latex/main.pdf
+
+# Compiled binaries and editor swap/temp files
+src/part2_payment
+src/part3_refactoring
+*.o
+*.exe
+*.swp
+*~
